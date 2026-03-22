@@ -1,0 +1,68 @@
+{% extends "student/base_student.html" %}
+{% block title %}Doubts – STUDYMATE{% endblock %}
+{% block nav_doubts %}active{% endblock %}
+{% block page_title %}Doubt Section{% endblock %}
+{% block page_subtitle %}Ask questions and help your peers{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start;">
+  <!-- Ask a Doubt -->
+  <div class="card" style="position:sticky;top:80px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-plus-circle" style="color:var(--accent);margin-right:8px;"></i>Ask a Doubt</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="ask">
+        <div class="form-group">
+          <label class="form-label">Subject *</label>
+          <select name="subject_id" class="form-control" required>
+            <option value="">— Select Subject —</option>
+            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Title *</label><input type="text" name="title" class="form-control" placeholder="Short title of your doubt" required></div>
+        <div class="form-group"><label class="form-label">Detailed Question *</label><textarea name="question" class="form-control" rows="5" placeholder="Describe your doubt in detail..." required></textarea></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-paper-plane"></i> Post Doubt</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Doubts Feed -->
+  <div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;">
+      <button onclick="showTab('my')" id="tab-my" class="btn btn-primary btn-sm">My Doubts ({{ my_doubts.count }})</button>
+      <button onclick="showTab('all')" id="tab-all" class="btn btn-outline btn-sm">All Doubts ({{ other_doubts.count }})</button>
+    </div>
+
+    <div id="section-my">
+      {% if my_doubts %}
+      {% for doubt in my_doubts %}
+      {% include "student/partials/doubt_card.html" with doubt=doubt is_own=True %}
+      {% endfor %}
+      {% else %}
+      <div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-question-circle"></i><p>You haven't asked any doubts yet.</p></div></div></div>
+      {% endif %}
+    </div>
+
+    <div id="section-all" style="display:none;">
+      {% if other_doubts %}
+      {% for doubt in other_doubts %}
+      {% include "student/partials/doubt_card.html" with doubt=doubt is_own=False %}
+      {% endfor %}
+      {% else %}
+      <div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-comments"></i><p>No other doubts yet.</p></div></div></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+function showTab(tab) {
+  document.getElementById('section-my').style.display = tab === 'my' ? 'block' : 'none';
+  document.getElementById('section-all').style.display = tab === 'all' ? 'block' : 'none';
+  document.getElementById('tab-my').className = tab === 'my' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+  document.getElementById('tab-all').className = tab === 'all' ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+}
+</script>
+{% endblock %}
+{% endblock %}

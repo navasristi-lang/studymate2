@@ -1,0 +1,45 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Calendar – STUDYMATE{% endblock %}
+{% block page_title %}Event Calendar{% endblock %}
+{% block page_subtitle %}Upcoming exams, holidays, and institution events{% endblock %}
+
+{% block content %}
+{% include "teacher/partials/section_selector.html" %}
+{% if grouped_events %}
+{% for month, events in grouped_events.items %}
+<div style="margin-bottom:28px;">
+  <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;padding-left:4px;">{{ month }}</div>
+  {% for ev in events %}
+  <div class="card" style="margin-bottom:10px;border-left:4px solid {% if ev.event_type == 'holiday' %}#E74C3C{% elif ev.event_type == 'exam' %}#9B59B6{% elif ev.event_type == 'deadline' %}#E67E22{% elif ev.event_type == 'meeting' %}#3498DB{% else %}var(--accent){% endif %};">
+    <div class="card-body" style="padding:12px 18px;display:flex;align-items:center;gap:16px;">
+      <div style="text-align:center;min-width:46px;">
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;line-height:1;color:var(--primary);">{{ ev.start_date|date:"d" }}</div>
+        <div style="font-size:.65rem;color:var(--text-muted);text-transform:uppercase;font-weight:600;">{{ ev.start_date|date:"M" }}</div>
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:.9rem;">{{ ev.title }}</div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:4px;flex-wrap:wrap;">
+          <span style="font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:600;
+            {% if ev.event_type == 'holiday' %}background:#FEE8E8;color:#E74C3C;
+            {% elif ev.event_type == 'exam' %}background:#F3E8FF;color:#6B21A8;
+            {% elif ev.event_type == 'deadline' %}background:#FFF8E1;color:#B7791F;
+            {% elif ev.event_type == 'meeting' %}background:#E8F4FD;color:#1A56DB;
+            {% else %}background:#E8F8EE;color:var(--success);{% endif %}">
+            {{ ev.get_event_type_display }}
+          </span>
+          {% if ev.end_date and ev.end_date != ev.start_date %}
+          <span style="font-size:.72rem;color:var(--text-muted);">→ {{ ev.end_date|date:"M d" }}</span>
+          {% endif %}
+          {% if ev.start_date == today %}<span style="font-size:.7rem;background:#E8F8EE;color:var(--success);padding:2px 8px;border-radius:10px;font-weight:700;">TODAY</span>{% endif %}
+        </div>
+        {% if ev.description %}<div style="font-size:.78rem;color:var(--text-muted);margin-top:4px;">{{ ev.description }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty-state" style="padding:80px;"><i class="fas fa-calendar-alt"></i><p>No upcoming events.<br><span style="font-size:.8rem;color:var(--text-muted);">Events posted by the institution will appear here.</span></p></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Bulk Add Faculty – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:bulk_add_students' %}" class="nav-item"><i class="fas fa-users"></i> Bulk Add Students</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:bulk_add_faculty' %}" class="nav-item active"><i class="fas fa-users"></i> Bulk Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Bulk Add Faculty{% endblock %}
+{% block page_subtitle %}Add up to 8 faculty members at once — IDs are auto-generated for each row{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-chalkboard-teacher" style="color:#9B59B6;margin-right:8px;"></i>Bulk Faculty Registration</span>
+    <div style="display:flex;gap:8px;">
+      <a href="{% url 'institution:add_faculty' %}" class="btn btn-outline btn-sm"><i class="fas fa-user-plus"></i> Single Add</a>
+      <a href="{% url 'institution:faculty_list' %}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+  </div>
+  <div class="card-body">
+
+    <!-- Info banner -->
+    <div style="background:#F3E8FF;border:1px solid #DDB3FF;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:.83rem;color:#6B21A8;display:flex;align-items:flex-start;gap:12px;">
+      <i class="fas fa-magic" style="font-size:1.1rem;margin-top:2px;flex-shrink:0;"></i>
+      <div>
+        <strong>Bulk Mode:</strong> Select a common stream and year, then fill up to 8 faculty rows. Each faculty member needs their own subject assignment.
+        Empty rows are skipped. Default password for all: <strong>12345678</strong>
+      </div>
+    </div>
+
+    <form method="post" id="bulkFacultyForm">
+      {% csrf_token %}
+
+      <!-- Shared fields -->
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:20px;">
+        <div style="font-size:.8rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:14px;">
+          <i class="fas fa-sliders-h" style="margin-right:6px;color:#9B59B6;"></i>COMMON SETTINGS (apply to all rows)
+        </div>
+        <div class="grid-2">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Stream *</label>
+            <select name="stream_id" class="form-control" required>
+              <option value="">— Select Stream —</option>
+              {% for stream in streams %}
+              <option value="{{ stream.id }}">{{ stream.name }} ({{ stream.code }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Year of Joining *</label>
+            <input type="number" name="year" class="form-control" value="{{ current_year }}" min="2000" max="2099" required>
+          </div>
+        </div>
+      </div>
+
+      <!-- Row controls -->
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+        <div style="font-size:.8rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;">
+          <i class="fas fa-list" style="margin-right:6px;color:#9B59B6;"></i>FACULTY ROWS
+          <span id="activeCount" style="margin-left:8px;background:#9B59B6;color:#fff;padding:2px 10px;border-radius:10px;font-size:.75rem;">0 filled</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="addRow()" class="btn btn-outline btn-sm" id="addRowBtn"><i class="fas fa-plus"></i> Add Row</button>
+          <button type="button" onclick="clearEmpty()" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);"><i class="fas fa-broom"></i> Clear Empty</button>
+        </div>
+      </div>
+
+      <!-- Max indicator -->
+      <div id="maxWarning" style="display:none;background:#FFF8E1;border:1px solid #F6AD55;border-radius:8px;padding:8px 14px;margin-bottom:12px;font-size:.8rem;color:#92400E;">
+        <i class="fas fa-exclamation-triangle" style="margin-right:6px;"></i>Maximum 8 faculty rows reached.
+      </div>
+
+      <!-- Table -->
+      <div style="overflow-x:auto;border:1px solid var(--border);border-radius:12px;">
+        <table style="width:100%;border-collapse:collapse;" id="facultyTable">
+          <thead>
+            <tr style="background:var(--bg);border-bottom:2px solid var(--border);">
+              <th style="padding:10px 12px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);width:42px;">#</th>
+              <th style="padding:10px 12px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);">Full Name *</th>
+              <th style="padding:10px 12px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);">Subject *</th>
+              <th style="padding:10px 12px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);">Email</th>
+              <th style="padding:10px 12px;text-align:left;font-size:.78rem;font-weight:700;color:var(--text-muted);">Phone</th>
+              <th style="padding:10px 12px;text-align:center;font-size:.78rem;font-weight:700;color:var(--text-muted);width:50px;">✕</th>
+            </tr>
+          </thead>
+          <tbody id="facultyRows">
+            {% for i in row_range %}
+            <tr class="faculty-row" data-row="{{ forloop.counter }}">
+              <td style="padding:8px 12px;font-size:.8rem;font-weight:600;color:var(--text-muted);vertical-align:middle;">{{ forloop.counter }}</td>
+              <td style="padding:6px 8px;"><input type="text" name="name[]" class="form-control row-name" placeholder="Faculty name" style="min-width:150px;" oninput="updateCount()"></td>
+              <td style="padding:6px 8px;">
+                <select name="subject_id[]" class="form-control" style="min-width:180px;">
+                  <option value="">— Select Subject —</option>
+                  {% for subject in subjects %}
+                  <option value="{{ subject.id }}">{{ subject.name }} – {{ subject.branch.name }}</option>
+                  {% endfor %}
+                </select>
+              </td>
+              <td style="padding:6px 8px;"><input type="email" name="email[]" class="form-control" placeholder="email@institution.edu" style="min-width:170px;"></td>
+              <td style="padding:6px 8px;"><input type="tel" name="phone[]" class="form-control" placeholder="Phone (optional)" style="min-width:140px;"></td>
+              <td style="padding:6px 8px;text-align:center;vertical-align:middle;"><button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);padding:4px 8px;" onclick="removeRow(this)"><i class="fas fa-times"></i></button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;flex-wrap:wrap;gap:12px;">
+        <div style="font-size:.8rem;color:var(--text-muted);">
+          <i class="fas fa-info-circle" style="margin-right:4px;"></i>Only rows with a name AND subject filled will be processed. Maximum 8 rows.
+        </div>
+        <div style="display:flex;gap:12px;">
+          <a href="{% url 'institution:faculty_list' %}" class="btn btn-outline btn-lg">Cancel</a>
+          <button type="submit" class="btn btn-primary btn-lg" style="background:#9B59B6;border-color:#9B59B6;" onclick="return confirmSubmit()">
+            <i class="fas fa-chalkboard-teacher"></i> Add All Faculty
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Subject options for JS injection -->
+<script>
+const subjectOptions = `{% for subject in subjects %}<option value="{{ subject.id }}">{{ subject.name }} – {{ subject.branch.name }}</option>{% endfor %}`;
+let rowCounter = {{ row_range|length }};
+
+function updateCount() {
+  const names = document.querySelectorAll('.row-name');
+  let count = 0;
+  names.forEach(n => { if (n.value.trim()) count++; });
+  document.getElementById('activeCount').textContent = count + ' filled';
+}
+
+function addRow() {
+  const tbody = document.getElementById('facultyRows');
+  const allRows = tbody.querySelectorAll('tr.faculty-row');
+  if (allRows.length >= 8) {
+    document.getElementById('maxWarning').style.display = 'block';
+    document.getElementById('addRowBtn').disabled = true;
+    return;
+  }
+  rowCounter++;
+  const tr = document.createElement('tr');
+  tr.className = 'faculty-row';
+  tr.dataset.row = rowCounter;
+  tr.innerHTML = `
+    <td style="padding:8px 12px;font-size:.8rem;font-weight:600;color:var(--text-muted);vertical-align:middle;">${allRows.length + 1}</td>
+    <td style="padding:6px 8px;"><input type="text" name="name[]" class="form-control row-name" placeholder="Faculty name" style="min-width:150px;" oninput="updateCount()"></td>
+    <td style="padding:6px 8px;">
+      <select name="subject_id[]" class="form-control" style="min-width:180px;">
+        <option value="">— Select Subject —</option>
+        ${subjectOptions}
+      </select>
+    </td>
+    <td style="padding:6px 8px;"><input type="email" name="email[]" class="form-control" placeholder="email@institution.edu" style="min-width:170px;"></td>
+    <td style="padding:6px 8px;"><input type="tel" name="phone[]" class="form-control" placeholder="Phone (optional)" style="min-width:140px;"></td>
+    <td style="padding:6px 8px;text-align:center;vertical-align:middle;"><button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:var(--danger);padding:4px 8px;" onclick="removeRow(this)"><i class="fas fa-times"></i></button></td>
+  `;
+  tbody.appendChild(tr);
+  renumberRows();
+  checkMax();
+}
+
+function removeRow(btn) {
+  btn.closest('tr').remove();
+  renumberRows();
+  updateCount();
+  document.getElementById('maxWarning').style.display = 'none';
+  document.getElementById('addRowBtn').disabled = false;
+}
+
+function renumberRows() {
+  const rows = document.querySelectorAll('#facultyRows tr.faculty-row');
+  rows.forEach((r, idx) => {
+    r.querySelector('td:first-child').textContent = idx + 1;
+  });
+}
+
+function clearEmpty() {
+  const rows = document.querySelectorAll('#facultyRows tr.faculty-row');
+  rows.forEach(r => {
+    const name = r.querySelector('.row-name').value.trim();
+    if (!name) r.remove();
+  });
+  renumberRows();
+  updateCount();
+  document.getElementById('maxWarning').style.display = 'none';
+  document.getElementById('addRowBtn').disabled = false;
+}
+
+function checkMax() {
+  const rows = document.querySelectorAll('#facultyRows tr.faculty-row');
+  if (rows.length >= 8) {
+    document.getElementById('maxWarning').style.display = 'block';
+    document.getElementById('addRowBtn').disabled = true;
+  }
+}
+
+function confirmSubmit() {
+  const names = document.querySelectorAll('.row-name');
+  let filled = 0;
+  names.forEach(n => { if (n.value.trim()) filled++; });
+  if (filled === 0) {
+    alert('Please fill at least one faculty name.');
+    return false;
+  }
+  return confirm(`Ready to add ${filled} faculty member(s)? Each will get a unique ID and default password 12345678.`);
+}
+
+updateCount();
+checkMax();
+</script>
+{% endblock %}

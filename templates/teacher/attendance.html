@@ -1,0 +1,188 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Attendance – STUDYMATE{% endblock %}
+{% block nav_attendance %}active{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+{% block page_subtitle %}Mark attendance for {{ subject.name|default:"your subject" }}{% endblock %}
+
+{% block content %}
+
+{% include "teacher/partials/section_selector.html" %}
+
+{% if not subject %}
+<div style="background:#FFF8E1;border:1.5px solid #F6AD55;border-radius:10px;padding:14px 18px;margin-bottom:20px;color:#B7791F;font-size:.875rem;">
+  <i class="fas fa-exclamation-triangle" style="margin-right:8px;"></i>
+  <strong>No subject assigned.</strong> You cannot mark attendance until the institution assigns a subject to you.
+</div>
+{% endif %}
+
+<div class="grid-2" style="align-items:start;">
+  <!-- Mark Attendance -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-calendar-check" style="color:var(--success);margin-right:8px;"></i>Mark Attendance</span>
+      {% if already_marked %}
+      <button onclick="enableEdit()" id="edit-btn" class="btn btn-sm" style="background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;">
+        <i class="fas fa-edit"></i> Edit
+      </button>
+      {% endif %}
+    </div>
+    <div class="card-body">
+      {% if students %}
+      <form method="post" id="att-form">
+        {% csrf_token %}
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+        <div class="form-group">
+          <label class="form-label">Date</label>
+          <input type="date" name="date" id="date-input" class="form-control" value="{{ today|date:'Y-m-d' }}" {% if already_marked %}disabled{% endif %}>
+        </div>
+        <div style="margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <span style="font-size:.8rem;font-weight:600;color:var(--text-muted);">STUDENTS ({{ students.count }})</span>
+            <div id="bulk-btns" style="display:{% if already_marked %}none{% else %}flex{% endif %};gap:8px;">
+              <button type="button" onclick="markAll('present')" class="btn btn-success btn-sm"><i class="fas fa-check"></i> All Present</button>
+              <button type="button" onclick="markAll('absent')" class="btn btn-danger btn-sm"><i class="fas fa-times"></i> All Absent</button>
+            </div>
+          </div>
+
+          {% for student in students %}
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:var(--bg);border-radius:8px;margin-bottom:6px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if student.profile_pic %}
+              <img src="{{ student.profile_pic.url }}" style="width:32px;height:32px;border-radius:50%;object-fit:cover;">
+              {% else %}
+              <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#4ECDC4);display:flex;align-items:center;justify-content:center;font-size:.75rem;color:#fff;font-weight:700;">{{ student.name|first }}</div>
+              {% endif %}
+              <div>
+                <div style="font-weight:600;font-size:.875rem;">{{ student.name }}</div>
+                <div style="font-size:.7rem;color:var(--text-muted);">{{ student.student_id }}</div>
+              </div>
+            </div>
+
+            <!-- Read-only badge -->
+            <div class="readonly-status" style="display:{% if already_marked %}block{% else %}none{% endif %};">
+              {% if student.today_status == 'present' %}
+              <span style="background:#E8F8EE;color:var(--success);padding:5px 14px;border-radius:6px;font-size:.78rem;font-weight:600;border:1.5px solid var(--success);">✓ Present</span>
+              {% elif student.today_status == 'absent' %}
+              <span style="background:#FEE8E8;color:var(--danger);padding:5px 14px;border-radius:6px;font-size:.78rem;font-weight:600;border:1.5px solid var(--danger);">✗ Absent</span>
+              {% elif student.today_status == 'late' %}
+              <span style="background:#FFF8E1;color:var(--warning);padding:5px 14px;border-radius:6px;font-size:.78rem;font-weight:600;border:1.5px solid var(--warning);">⏱ Late</span>
+              {% else %}
+              <span style="background:var(--bg);color:var(--text-muted);padding:5px 14px;border-radius:6px;font-size:.78rem;font-weight:600;border:1.5px solid var(--border);">— Not set</span>
+              {% endif %}
+            </div>
+
+            <!-- Editable radio buttons -->
+            <div class="edit-status" style="display:{% if already_marked %}none{% else %}block{% endif %};">
+              <div style="display:flex;gap:6px;">
+                <label style="cursor:pointer;">
+                  <input type="radio" name="status_{{ student.student_id }}" value="present" {% if student.today_status == 'present' or not student.today_status %}checked{% endif %} style="display:none;" class="att-radio">
+                  <span class="att-btn" style="padding:5px 12px;border-radius:6px;font-size:.78rem;font-weight:600;cursor:pointer;{% if student.today_status == 'present' or not student.today_status %}background:#E8F8EE;color:var(--success);border:1.5px solid var(--success);{% else %}background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);{% endif %}">✓ Present</span>
+                </label>
+                <label style="cursor:pointer;">
+                  <input type="radio" name="status_{{ student.student_id }}" value="absent" {% if student.today_status == 'absent' %}checked{% endif %} style="display:none;" class="att-radio">
+                  <span class="att-btn" style="padding:5px 12px;border-radius:6px;font-size:.78rem;font-weight:600;cursor:pointer;{% if student.today_status == 'absent' %}background:#FEE8E8;color:var(--danger);border:1.5px solid var(--danger);{% else %}background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);{% endif %}">✗ Absent</span>
+                </label>
+                <label style="cursor:pointer;">
+                  <input type="radio" name="status_{{ student.student_id }}" value="late" {% if student.today_status == 'late' %}checked{% endif %} style="display:none;" class="att-radio">
+                  <span class="att-btn" style="padding:5px 10px;border-radius:6px;font-size:.78rem;font-weight:600;cursor:pointer;{% if student.today_status == 'late' %}background:#FFF8E1;color:var(--warning);border:1.5px solid var(--warning);{% else %}background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);{% endif %}">⏱ Late</span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+          {% endfor %}
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn btn-primary btn-lg" style="width:100%;justify-content:center;{% if already_marked %}display:none;{% endif %}">
+          <i class="fas fa-save"></i> Submit Attendance
+        </button>
+      </form>
+
+      {% else %}
+      <div class="empty-state">
+        <i class="fas fa-users"></i>
+        <p>No students found in your section.<br>
+        <span style="font-size:.8rem;color:var(--text-muted);">Ask the institution to assign students to your section.</span></p>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent History -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-history" style="margin-right:8px;"></i>Recent Records</span></div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if recent_records %}
+      {% for rec in recent_records %}
+      <div style="background:var(--bg);border-radius:8px;padding:12px 14px;margin-bottom:8px;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:600;font-size:.875rem;">{{ rec.date }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px;">
+            <span style="color:var(--success);font-weight:600;">{{ rec.present }} present</span>
+            &nbsp;·&nbsp;
+            <span style="color:var(--danger);">{{ rec.absent }} absent</span>
+          </div>
+        </div>
+        {% if rec.present and rec.present > 0 %}
+        {% widthratio rec.present rec.present|add:rec.absent 100 as pct %}
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--success);">{{ pct }}%</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:40px;"><i class="fas fa-calendar"></i><p>No attendance history yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+function enableEdit() {
+  document.querySelectorAll('.readonly-status').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.edit-status').forEach(el => el.style.display = 'block');
+  document.getElementById('submit-btn').style.display = 'flex';
+  document.getElementById('submit-btn').innerHTML = '<i class="fas fa-save"></i>&nbsp; Update Attendance';
+  document.getElementById('bulk-btns').style.display = 'flex';
+  document.getElementById('date-input').disabled = false;
+  document.getElementById('edit-btn').style.display = 'none';
+}
+
+function markAll(status) {
+  document.querySelectorAll(`input.att-radio[value="${status}"]`).forEach(r => {
+    r.checked = true;
+    r.dispatchEvent(new Event('change'));
+  });
+}
+
+document.querySelectorAll('input.att-radio').forEach(radio => {
+  radio.addEventListener('change', function() {
+    const name = this.name;
+    document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+      const span = r.nextElementSibling;
+      if (!span) return;
+      span.style.background = 'var(--bg)';
+      span.style.color = 'var(--text-muted)';
+      span.style.borderColor = 'var(--border)';
+    });
+    const sel = this.nextElementSibling;
+    if (sel) {
+      if (this.value === 'present') {
+        sel.style.background = '#E8F8EE';
+        sel.style.color = 'var(--success)';
+        sel.style.borderColor = 'var(--success)';
+      } else if (this.value === 'absent') {
+        sel.style.background = '#FEE8E8';
+        sel.style.color = 'var(--danger)';
+        sel.style.borderColor = 'var(--danger)';
+      } else {
+        sel.style.background = '#FFF8E1';
+        sel.style.color = 'var(--warning)';
+        sel.style.borderColor = 'var(--warning)';
+      }
+    }
+  });
+});
+</script>
+{% endblock %}
+{% endblock %}

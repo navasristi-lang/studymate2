@@ -1,0 +1,33 @@
+{% if all_sections %}
+<div style="margin-bottom:20px;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+  <span style="font-size:.8rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;white-space:nowrap;">
+    <i class="fas fa-layer-group" style="margin-right:6px;color:var(--accent);"></i>SECTION
+  </span>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    {% if all_sections.count > 1 %}
+      {% for sec in all_sections %}
+      <a href="?section={{ sec.id }}"
+         style="padding:5px 14px;border-radius:20px;font-size:.8rem;font-weight:600;text-decoration:none;transition:all .15s;
+                {% if selected_section.id == sec.id %}
+                background:var(--primary);color:#fff;border:1.5px solid var(--primary);
+                {% else %}
+                background:var(--bg);color:var(--text-muted);border:1.5px solid var(--border);
+                {% endif %}">
+        {{ sec.get_display_name }}
+      </a>
+      {% endfor %}
+    {% else %}
+      {% for sec in all_sections %}
+      <span style="padding:5px 14px;border-radius:20px;font-size:.8rem;font-weight:600;background:var(--primary);color:#fff;border:1.5px solid var(--primary);">
+        {{ sec.get_display_name }}
+      </span>
+      {% endfor %}
+    {% endif %}
+  </div>
+  {% if selected_section %}
+  <span style="margin-left:auto;font-size:.75rem;color:var(--text-muted);">
+    <i class="fas fa-users" style="margin-right:4px;"></i>{{ selected_section.get_student_count }} student{{ selected_section.get_student_count|pluralize }}
+  </span>
+  {% endif %}
+</div>
+{% endif %}

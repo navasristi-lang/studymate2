@@ -1,0 +1,50 @@
+{% extends "student/base_student.html" %}
+{% block title %}Syllabus – STUDYMATE{% endblock %}
+{% block nav_syllabus %}active{% endblock %}
+{% block page_title %}Syllabus Progress{% endblock %}
+{% block page_subtitle %}Track what's been covered across your subjects{% endblock %}
+
+{% block content %}
+{% if subjects_data %}
+{% for item in subjects_data %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="card-title"><i class="fas fa-book" style="color:var(--accent);margin-right:8px;"></i>{{ item.subject.name }}</span>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <span style="font-size:.78rem;color:var(--text-muted);">{{ item.covered }}/{{ item.total }} topics</span>
+      <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:{% if item.progress >= 75 %}var(--success){% elif item.progress >= 40 %}var(--warning){% else %}var(--danger){% endif %};">{{ item.progress }}%</span>
+    </div>
+  </div>
+  <!-- Progress bar -->
+  <div style="height:4px;background:var(--border);margin:0 20px;">
+    <div style="height:100%;width:{{ item.progress }}%;background:{% if item.progress >= 75 %}var(--success){% elif item.progress >= 40 %}var(--warning){% else %}var(--danger){% endif %};transition:width .4s;"></div>
+  </div>
+  <div class="card-body" style="padding:0;">
+    {% for topic in item.topics %}
+    <div style="display:flex;align-items:center;gap:12px;padding:11px 20px;border-bottom:1px solid var(--border);{% if topic.is_covered %}background:#F0FDF4;{% endif %}">
+      <div style="width:22px;height:22px;border-radius:50%;border:2px solid {% if topic.is_covered %}var(--success){% else %}var(--border){% endif %};background:{% if topic.is_covered %}var(--success){% else %}#fff{% endif %};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+        {% if topic.is_covered %}<i class="fas fa-check" style="color:#fff;font-size:.55rem;"></i>{% endif %}
+      </div>
+      <div style="flex:1;">
+        <div style="font-weight:600;font-size:.875rem;{% if topic.is_covered %}color:var(--text-muted);text-decoration:line-through;{% endif %}">{{ topic.title }}</div>
+        {% if topic.description %}<div style="font-size:.75rem;color:var(--text-muted);">{{ topic.description }}</div>{% endif %}
+      </div>
+      {% if topic.covered_date %}
+      <div style="font-size:.7rem;color:var(--success);white-space:nowrap;"><i class="fas fa-calendar-check" style="margin-right:3px;"></i>{{ topic.covered_date|date:"M d" }}</div>
+      {% else %}
+      <div style="font-size:.7rem;color:var(--text-muted);white-space:nowrap;">Pending</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card">
+  <div class="empty-state" style="padding:80px;">
+    <i class="fas fa-list-ol"></i>
+    <p>No syllabus topics yet.<br><span style="font-size:.8rem;color:var(--text-muted);">Your teachers haven't added topics for your section yet.</span></p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

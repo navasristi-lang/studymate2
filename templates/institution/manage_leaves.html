@@ -1,0 +1,385 @@
+{% extends "base.html" %}
+{% block title %}Leave Management – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item active"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Leave Management{% endblock %}
+{% block page_subtitle %}Final approval for student leaves · Direct approval for faculty leaves{% endblock %}
+
+{% block content %}
+
+<!-- Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:24px;">
+  <div class="card" style="text-align:center;padding:16px;">
+    <div style="font-size:1.6rem;font-weight:800;color:#F59E0B;">{{ student_pending }}</div>
+    <div style="font-size:.72rem;color:var(--text-muted);margin-top:4px;">⏳ Student Pending</div>
+  </div>
+  <div class="card" style="text-align:center;padding:16px;">
+    <div style="font-size:1.6rem;font-weight:800;color:#EF4444;">{{ faculty_pending }}</div>
+    <div style="font-size:.72rem;color:var(--text-muted);margin-top:4px;">⏳ Faculty Pending</div>
+  </div>
+  <div class="card" style="text-align:center;padding:16px;">
+    <div style="font-size:1.6rem;font-weight:800;color:#22C55E;">{{ student_approved|add:faculty_approved }}</div>
+    <div style="font-size:.72rem;color:var(--text-muted);margin-top:4px;">✅ Total Approved</div>
+  </div>
+  <div class="card" style="text-align:center;padding:16px;">
+    <div style="font-size:1.6rem;font-weight:800;color:#6B7280;">{{ student_rejected|add:faculty_rejected }}</div>
+    <div style="font-size:.72rem;color:var(--text-muted);margin-top:4px;">❌ Total Rejected</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div style="display:flex;gap:4px;margin-bottom:20px;background:var(--bg);padding:4px;border-radius:10px;width:fit-content;">
+  <a href="?tab=student&status={{ status_filter }}"
+    style="padding:8px 20px;border-radius:8px;font-size:.875rem;font-weight:600;text-decoration:none;
+    {% if tab == 'student' %}background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.1);{% else %}color:var(--text-muted);{% endif %}">
+    <i class="fas fa-user-graduate" style="margin-right:6px;"></i>Student Leaves
+    {% if student_pending > 0 %}<span style="background:#EF4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:.7rem;margin-left:5px;">{{ student_pending }}</span>{% endif %}
+  </a>
+  <a href="?tab=faculty&faculty_status={{ faculty_status_filter }}"
+    style="padding:8px 20px;border-radius:8px;font-size:.875rem;font-weight:600;text-decoration:none;
+    {% if tab == 'faculty' %}background:#fff;color:var(--primary);box-shadow:0 1px 4px rgba(0,0,0,.1);{% else %}color:var(--text-muted);{% endif %}">
+    <i class="fas fa-chalkboard-teacher" style="margin-right:6px;"></i>Faculty Leaves
+    {% if faculty_pending > 0 %}<span style="background:#EF4444;color:#fff;border-radius:10px;padding:1px 7px;font-size:.7rem;margin-left:5px;">{{ faculty_pending }}</span>{% endif %}
+  </a>
+</div>
+
+<!-- ═══════════════════════════════════ STUDENT TAB ════════════════════════════ -->
+{% if tab == 'student' %}
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="padding:12px 18px;">
+    <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="hidden" name="tab" value="student">
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search student name..." style="max-width:200px;">
+      <select name="status" class="form-control" style="max-width:160px;" onchange="this.form.submit()">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="approved" {% if status_filter == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+      <select name="branch" class="form-control" style="max-width:180px;" onchange="this.form.submit()">
+        <option value="">All Branches</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Filter</button>
+      <a href="{% url 'institution:manage_leaves' %}?tab=student" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+  </div>
+</div>
+
+{% if leaves %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+{% for leave in leaves %}
+<div class="card" style="border-left:4px solid {% if leave.status == 'pending' %}#F59E0B{% elif leave.status == 'approved' %}#22C55E{% else %}#EF4444{% endif %};">
+  <div class="card-body" style="padding:18px 22px;">
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <!-- Student info -->
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <span style="color:#fff;font-weight:700;">{{ leave.student.name|first }}</span>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:.92rem;">{{ leave.student.name }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">{{ leave.student.student_id }} · {{ leave.student.branch.name|default:"No Branch" }}</div>
+          <div style="font-size:.73rem;color:var(--text-muted);">Attendance: {{ leave.student.get_attendance_percent }}%</div>
+        </div>
+      </div>
+      <!-- Badges -->
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+        <!-- Teacher recommendation -->
+        <span style="padding:3px 10px;border-radius:16px;font-size:.7rem;font-weight:600;
+          {% if leave.teacher_status == 'pending' %}background:#FEF3C7;color:#92400E;
+          {% elif leave.teacher_status == 'recommended_approve' %}background:#D1FAE5;color:#065F46;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          Teacher: {{ leave.teacher_recommendation_display }}
+        </span>
+        <!-- Final status -->
+        <span style="padding:3px 10px;border-radius:16px;font-size:.7rem;font-weight:700;
+          {% if leave.status == 'pending' %}background:#FEF9C3;color:#713F12;
+          {% elif leave.status == 'approved' %}background:#BBF7D0;color:#14532D;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          Final: {{ leave.get_status_display }}
+        </span>
+        <div style="font-size:.68rem;color:var(--text-muted);">{{ leave.created_at|date:"M d, Y" }}</div>
+      </div>
+    </div>
+
+    <!-- Details -->
+    <div style="margin:12px 0;padding:10px 14px;background:var(--bg);border-radius:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Type</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.get_leave_type_display }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">From</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.from_date|date:"M d, Y" }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">To</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.to_date|date:"M d, Y" }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Days</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;color:var(--primary);">{{ leave.get_days }}</div></div>
+    </div>
+
+    <div style="font-size:.85rem;margin-bottom:10px;"><strong>Reason:</strong> {{ leave.reason }}</div>
+
+    <!-- Teacher's note -->
+    {% if leave.teacher_note %}
+    <div style="margin-bottom:10px;padding:8px 12px;background:#EEF2FF;border-radius:8px;font-size:.8rem;color:#3730A3;">
+      <i class="fas fa-chalkboard-teacher" style="margin-right:5px;"></i>
+      <strong>Teacher note:</strong> {{ leave.teacher_note }}
+      {% if leave.reviewed_by %}({{ leave.reviewed_by.name }}){% endif %}
+    </div>
+    {% endif %}
+
+    {% if leave.review_note %}
+    <div style="margin-bottom:10px;padding:8px 12px;background:{% if leave.status == 'approved' %}#D1FAE5{% else %}#FEE2E2{% endif %};border-radius:8px;font-size:.8rem;">
+      <strong>Your note:</strong> {{ leave.review_note }}
+    </div>
+    {% endif %}
+
+    <!-- Action buttons -->
+    {% if leave.status == 'pending' %}
+    <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:4px;">
+      <button onclick="openReview({{ leave.id }}, '{{ leave.student.name|escapejs }}', 'student')"
+        class="btn btn-primary btn-sm"><i class="fas fa-gavel"></i> Give Final Decision</button>
+      <button onclick="getAIAdvice({{ leave.id }})"
+        class="btn btn-sm" style="background:#F3E8FF;color:#6B21A8;border:none;">
+        <i class="fas fa-magic"></i> AI Advisor
+      </button>
+    </div>
+    {% else %}
+    <div style="font-size:.75rem;color:var(--text-muted);">
+      Final decision on {{ leave.reviewed_at|date:"M d, Y" }}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state" style="padding:60px;"><i class="fas fa-calendar-minus"></i><p>No student leave requests found.</p></div></div>
+{% endif %}
+
+
+<!-- ═══════════════════════════════════ FACULTY TAB ════════════════════════════ -->
+{% else %}
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:18px;">
+  <div class="card-body" style="padding:12px 18px;">
+    <form method="get" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+      <input type="hidden" name="tab" value="faculty">
+      <input type="text" name="q" value="{{ search_q }}" class="form-control" placeholder="Search faculty name..." style="max-width:200px;">
+      <select name="faculty_status" class="form-control" style="max-width:160px;" onchange="this.form.submit()">
+        <option value="all" {% if faculty_status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="pending" {% if faculty_status_filter == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="approved" {% if faculty_status_filter == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="rejected" {% if faculty_status_filter == 'rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i> Filter</button>
+      <a href="{% url 'institution:manage_leaves' %}?tab=faculty" class="btn btn-outline btn-sm">Clear</a>
+    </form>
+  </div>
+</div>
+
+{% if faculty_leaves %}
+<div style="display:flex;flex-direction:column;gap:14px;">
+{% for leave in faculty_leaves %}
+<div class="card" style="border-left:4px solid {% if leave.status == 'pending' %}#F59E0B{% elif leave.status == 'approved' %}#22C55E{% else %}#EF4444{% endif %};">
+  <div class="card-body" style="padding:18px 22px;">
+
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;gap:12px;align-items:flex-start;">
+        <div style="width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#6366F1,#8B5CF6);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <span style="color:#fff;font-weight:700;">{{ leave.faculty.name|first }}</span>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:.92rem;">{{ leave.faculty.name }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">{{ leave.faculty.faculty_id }}
+            {% if leave.faculty.subject %} · {{ leave.faculty.subject.name }}{% endif %}
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+        <span style="padding:4px 14px;border-radius:20px;font-size:.75rem;font-weight:700;
+          {% if leave.status == 'pending' %}background:#FEF3C7;color:#92400E;
+          {% elif leave.status == 'approved' %}background:#D1FAE5;color:#065F46;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          {% if leave.status == 'pending' %}⏳ Pending{% elif leave.status == 'approved' %}✅ Approved{% else %}❌ Rejected{% endif %}
+        </span>
+        <div style="font-size:.68rem;color:var(--text-muted);">Applied {{ leave.created_at|date:"M d, Y" }}</div>
+      </div>
+    </div>
+
+    <div style="margin:12px 0;padding:10px 14px;background:var(--bg);border-radius:10px;display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;">
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Type</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.get_leave_type_display }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">From</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.from_date|date:"M d, Y" }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">To</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;">{{ leave.to_date|date:"M d, Y" }}</div></div>
+      <div><div style="font-size:.68rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;">Days</div><div style="font-size:.83rem;font-weight:600;margin-top:1px;color:#6366F1;">{{ leave.get_days }}</div></div>
+    </div>
+
+    <div style="font-size:.85rem;margin-bottom:10px;"><strong>Reason:</strong> {{ leave.reason }}</div>
+
+    {% if leave.review_note %}
+    <div style="margin-bottom:10px;padding:8px 12px;background:{% if leave.status == 'approved' %}#D1FAE5{% else %}#FEE2E2{% endif %};border-radius:8px;font-size:.8rem;">
+      <strong>Your note:</strong> {{ leave.review_note }}
+    </div>
+    {% endif %}
+
+    {% if leave.status == 'pending' %}
+    <div style="margin-top:4px;">
+      <button onclick="openReview({{ leave.id }}, '{{ leave.faculty.name|escapejs }}', 'faculty')"
+        class="btn btn-primary btn-sm"><i class="fas fa-gavel"></i> Approve / Reject</button>
+    </div>
+    {% else %}
+    <div style="font-size:.75rem;color:var(--text-muted);">
+      Reviewed {% if leave.reviewed_at %}on {{ leave.reviewed_at|date:"M d, Y" }}{% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="empty-state" style="padding:60px;"><i class="fas fa-calendar-minus"></i><p>No faculty leave requests found.</p></div></div>
+{% endif %}
+
+{% endif %}
+<!-- end tabs -->
+
+
+<!-- ═══════════ Review Modal ════════════════════════════════════════════════════ -->
+<div id="reviewModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:16px;max-width:480px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <div style="padding:18px 22px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:700;font-size:1rem;"><i class="fas fa-gavel" style="color:var(--accent);margin-right:8px;"></i>Final Decision</div>
+      <button onclick="closeReview()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;">✕</button>
+    </div>
+    <div style="padding:20px 22px;">
+      <div id="reviewPersonName" style="font-weight:600;font-size:.9rem;margin-bottom:14px;color:var(--primary);padding:8px 12px;background:var(--bg);border-radius:8px;"></div>
+      <form method="post" id="reviewForm">
+        {% csrf_token %}
+        <input type="hidden" name="leave_id" id="reviewLeaveId">
+        <input type="hidden" name="leave_type" id="reviewLeaveType">
+        <input type="hidden" name="action" id="reviewAction">
+        <div class="form-group">
+          <label class="form-label">Note to Applicant <span style="color:var(--text-muted);font-weight:400;">(optional)</span></label>
+          <textarea name="review_note" id="reviewNote" class="form-control" rows="3"
+            placeholder="e.g. Approved for medical emergency / Please submit medical certificate..."></textarea>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <button type="button" onclick="submitReview('approve')" class="btn btn-success" style="flex:1;">
+            <i class="fas fa-check"></i> Approve
+          </button>
+          <button type="button" onclick="submitReview('reject')"
+            style="flex:1;background:#EF4444;color:#fff;border:none;border-radius:8px;padding:10px;cursor:pointer;font-weight:600;font-size:.875rem;">
+            <i class="fas fa-times"></i> Reject
+          </button>
+          <button type="button" onclick="closeReview()" class="btn btn-outline">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- AI Advisor Panel -->
+<div id="aiAdvisorPanel" style="display:none;position:fixed;bottom:24px;right:24px;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,.15);max-height:70vh;overflow-y:auto;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <span style="font-weight:700;font-size:.92rem;"><i class="fas fa-magic" style="color:#7C3AED;margin-right:6px;"></i>AI Leave Advisor</span>
+    <button onclick="document.getElementById('aiAdvisorPanel').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:1.1rem;">✕</button>
+  </div>
+  <div id="aiAdvisorContent" style="font-size:.83rem;line-height:1.7;"></div>
+  <div id="aiApplyBtns" style="display:none;margin-top:14px;display:flex;gap:8px;">
+    <button onclick="applyAI('approve')" class="btn btn-success btn-sm" style="flex:1;">Apply: Approve</button>
+    <button onclick="applyAI('reject')" style="flex:1;background:#FEE2E2;color:#991B1B;border:1px solid #FCA5A5;border-radius:8px;padding:6px;cursor:pointer;font-size:.82rem;font-weight:600;">Apply: Reject</button>
+  </div>
+</div>
+
+<script>
+let currentLeaveId = null;
+let currentLeaveType = 'student';
+let aiAdviceData = null;
+
+function openReview(leaveId, name, leaveType) {
+  currentLeaveId = leaveId;
+  currentLeaveType = leaveType;
+  document.getElementById('reviewLeaveId').value = leaveId;
+  document.getElementById('reviewLeaveType').value = leaveType;
+  document.getElementById('reviewPersonName').textContent = (leaveType === 'faculty' ? '👨‍🏫 Faculty: ' : '🎓 Student: ') + name;
+  document.getElementById('reviewNote').value = aiAdviceData && aiAdviceData._leaveId === leaveId ? (aiAdviceData.suggested_note || '') : '';
+  document.getElementById('reviewModal').style.display = 'flex';
+}
+
+function closeReview() { document.getElementById('reviewModal').style.display = 'none'; }
+
+function submitReview(action) {
+  document.getElementById('reviewAction').value = action;
+  document.getElementById('reviewForm').submit();
+}
+
+async function getAIAdvice(leaveId) {
+  currentLeaveId = leaveId;
+  const panel = document.getElementById('aiAdvisorPanel');
+  const content = document.getElementById('aiAdvisorContent');
+  const applyBtns = document.getElementById('aiApplyBtns');
+  panel.style.display = 'block';
+  applyBtns.style.display = 'none';
+  content.innerHTML = '<div style="text-align:center;padding:16px;"><i class="fas fa-robot" style="font-size:1.8rem;color:#7C3AED;margin-bottom:10px;display:block;"></i><div style="color:var(--text-muted);">AI is analysing this leave request...</div></div>';
+
+  try {
+    const resp = await fetch(`/institution/ai/leave-advisor/${leaveId}/`, {
+      headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    });
+    aiAdviceData = await resp.json();
+    aiAdviceData._leaveId = leaveId;
+    const recBg = aiAdviceData.recommendation === 'approve' ? '#D1FAE5' : aiAdviceData.recommendation === 'reject' ? '#FEE2E2' : '#FEF3C7';
+    const recColor = aiAdviceData.recommendation === 'approve' ? '#065F46' : aiAdviceData.recommendation === 'reject' ? '#991B1B' : '#92400E';
+    const riskColor = aiAdviceData.attendance_risk === 'high' ? '#EF4444' : aiAdviceData.attendance_risk === 'medium' ? '#F59E0B' : '#22C55E';
+    content.innerHTML = `
+      <div style="background:${recBg};border-radius:8px;padding:10px 14px;margin-bottom:12px;">
+        <div style="font-weight:700;font-size:.93rem;color:${recColor};text-transform:capitalize;">🤖 Recommendation: ${aiAdviceData.recommendation || 'Review'}</div>
+        <div style="font-size:.73rem;color:${recColor};margin-top:3px;">Attendance Risk: <strong style="color:${riskColor};">${(aiAdviceData.attendance_risk || '—').toUpperCase()}</strong></div>
+      </div>
+      <div style="margin-bottom:10px;"><strong>Reasoning:</strong><br>${aiAdviceData.reasoning || ''}</div>
+      <div style="padding:10px;background:#F8FAFC;border-radius:8px;font-size:.8rem;">
+        <strong>Suggested note:</strong><br><em>"${aiAdviceData.suggested_note || ''}"</em>
+      </div>`;
+    applyBtns.style.display = 'flex';
+  } catch(e) {
+    content.innerHTML = '<span style="color:#EF4444;">Error: ' + e.message + '</span>';
+  }
+}
+
+function applyAI(action) {
+  if (!currentLeaveId) return;
+  document.getElementById('reviewLeaveId').value = currentLeaveId;
+  document.getElementById('reviewLeaveType').value = 'student';
+  if (aiAdviceData) document.getElementById('reviewNote').value = aiAdviceData.suggested_note || '';
+  document.getElementById('reviewPersonName').textContent = 'Applying AI recommendation...';
+  document.getElementById('reviewModal').style.display = 'flex';
+  document.getElementById('aiAdvisorPanel').style.display = 'none';
+  setTimeout(() => submitReview(action), 100);
+}
+</script>
+{% endblock %}

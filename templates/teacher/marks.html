@@ -1,0 +1,136 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Marks – STUDYMATE{% endblock %}
+{% block nav_marks %}active{% endblock %}
+{% block page_title %}Marks{% endblock %}
+{% block page_subtitle %}Record and manage student marks for {{ subject.name|default:"your subject" }}{% endblock %}
+
+{% block content %}
+
+{% include "teacher/partials/section_selector.html" %}
+
+<div class="grid-2" style="align-items:start;">
+  <!-- Add Marks Form -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-plus" style="color:var(--accent);margin-right:8px;"></i>Record Marks</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+        <div class="form-group">
+          <label class="form-label">Student *</label>
+          <select name="student_id" class="form-control" required>
+            <option value="">— Select Student —</option>
+            {% for s in students %}<option value="{{ s.student_id }}">{{ s.name }} ({{ s.student_id }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Category *</label>
+            <select name="category" class="form-control" required>
+              <option value="assignment">Assignment</option>
+              <option value="quiz">Quiz</option>
+              <option value="daily">Daily Performance</option>
+              <option value="exam">Exam</option>
+              <option value="project">Project</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <input type="text" name="description" class="form-control" placeholder="e.g. Unit Test 1">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">Marks Obtained *</label>
+            <input type="number" name="marks" class="form-control" placeholder="0" step="0.5" min="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Total Marks *</label>
+            <input type="number" name="total_marks" class="form-control" value="10" step="0.5" min="1" required>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Record Marks</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Marks History -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-history" style="margin-right:8px;"></i>Recent Marks</span></div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if all_marks %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>Category</th><th>Score</th><th>Date</th></tr></thead>
+          <tbody>
+          {% for m in all_marks %}
+          <tr>
+            <td>
+              <div style="font-weight:600;font-size:.875rem;">{{ m.student.name }}</div>
+              <div style="font-size:.7rem;color:var(--text-muted);">{{ m.description|default:m.subject.name }}</div>
+            </td>
+            <td><span class="badge-pill" style="background:var(--bg);color:var(--text-muted);">{{ m.get_category_display }}</span></td>
+            <td>
+              <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:.95rem;color:{% if m.marks_obtained >= m.total_marks|floatformat:0|add:0 %}var(--success){% elif m.marks_obtained >= m.total_marks|floatformat:0|add:0 %}var(--warning){% else %}var(--primary){% endif %};">
+                {{ m.marks_obtained }}/{{ m.total_marks }}
+              </div>
+            </td>
+            <td style="font-size:.8rem;color:var(--text-muted);">{{ m.date }}</td>
+            <td>
+              <button onclick="analyzeStudent('{{ m.student.student_id }}', '{{ m.student.name|escapejs }}')"
+                class="btn btn-sm" style="background:#EEF2FF;color:#4338CA;border:none;font-size:.72rem;white-space:nowrap;">
+                <i class="fas fa-brain"></i> AI Analysis
+              </button>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:40px;"><i class="fas fa-star-half-alt"></i><p>No marks recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Student Analysis Modal -->
+<div id="studentAnalysisModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:16px;max-width:620px;width:100%;max-height:82vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <div style="padding:18px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <div>
+        <div style="font-weight:700;font-size:1rem;"><i class="fas fa-brain" style="color:#4338CA;margin-right:8px;"></i>AI Student Performance Analysis</div>
+        <div id="analysisStudentName" style="font-size:.78rem;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button onclick="closeAnalysis()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;">✕</button>
+    </div>
+    <div id="analysisContent" style="padding:24px;overflow-y:auto;flex:1;font-size:.87rem;line-height:1.8;white-space:pre-wrap;"></div>
+    <div style="padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;flex-shrink:0;">
+      <button onclick="closeAnalysis()" class="btn btn-outline">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function closeAnalysis() { document.getElementById('studentAnalysisModal').style.display='none'; }
+
+async function analyzeStudent(studentId, studentName) {
+  const modal = document.getElementById('studentAnalysisModal');
+  const content = document.getElementById('analysisContent');
+  const nameEl = document.getElementById('analysisStudentName');
+  modal.style.display = 'flex';
+  nameEl.textContent = studentName;
+  content.innerHTML = '<div style="text-align:center;padding:30px;"><i class="fas fa-brain" style="font-size:2.5rem;color:#4338CA;margin-bottom:14px;display:block;"></i><div style="color:var(--text-muted);">AI is analyzing performance data for ' + studentName + '...</div></div>';
+  try {
+    const resp = await fetch(`/teacher/ai/student-analysis/${studentId}/`, {
+      headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    });
+    const data = await resp.json();
+    content.textContent = data.analysis || data.error || 'Could not generate analysis.';
+  } catch(e) {
+    content.innerHTML = '<span style="color:#EF4444;">Network error: ' + e.message + '</span>';
+  }
+}
+</script>
+{% endblock %}

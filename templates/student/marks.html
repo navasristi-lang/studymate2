@@ -1,0 +1,43 @@
+{% extends "student/base_student.html" %}
+{% block title %}My Marks – STUDYMATE{% endblock %}
+{% block nav_marks %}active{% endblock %}
+{% block page_title %}My Marks{% endblock %}
+{% block page_subtitle %}Track your academic performance{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-chart-line" style="color:var(--info);margin-right:8px;"></i>Performance Record</span></div>
+  <div class="card-body">
+    {% if all_marks %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Subject</th><th>Category</th><th>Description</th><th>Score</th><th>Percentage</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for m in all_marks %}
+        <tr>
+          <td style="font-weight:600;">{{ m.subject.name }}</td>
+          <td><span class="badge-pill" style="background:var(--bg);color:var(--text-muted);">{{ m.get_category_display }}</span></td>
+          <td style="color:var(--text-muted);font-size:.82rem;">{{ m.description|default:"—" }}</td>
+          <td>
+            <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--primary);">{{ m.marks_obtained }}</span>
+            <span style="color:var(--text-muted);">/{{ m.total_marks }}</span>
+          </td>
+          <td>
+            {% widthratio m.marks_obtained m.total_marks 100 as pct %}
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="progress-bar-wrap" style="width:60px;"><div class="progress-bar-fill" style="width:{{ pct }}%;background:{% if pct >= 75 %}var(--success){% elif pct >= 50 %}var(--warning){% else %}var(--danger){% endif %};"></div></div>
+              <span style="font-size:.78rem;font-weight:600;">{{ pct }}%</span>
+            </div>
+          </td>
+          <td style="font-size:.8rem;color:var(--text-muted);">{{ m.date }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-chart-bar"></i><p>No marks recorded yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,183 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Teacher Dashboard – STUDYMATE{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ faculty.name }}!{% endblock %}
+
+{% block extra_styles %}
+<style>
+.quick-card {
+  border-radius:14px;padding:22px;text-align:center;color:#fff;
+  text-decoration:none;display:block;
+  transition:transform .25s cubic-bezier(.4,0,.2,1),box-shadow .25s;
+  position:relative;overflow:hidden;
+}
+.quick-card::after { content:'';position:absolute;inset:0;background:rgba(255,255,255,0);transition:background .3s; }
+.quick-card:hover { transform:translateY(-5px);box-shadow:0 12px 28px rgba(0,0,0,0.2); }
+.quick-card:hover::after { background:rgba(255,255,255,0.1); }
+.quick-card i { font-size:2rem;margin-bottom:10px;display:block;transition:transform .3s; }
+.quick-card:hover i { transform:scale(1.15) rotate(-5deg); }
+.quick-card-title { font-family:'Syne',sans-serif;font-weight:700; }
+.quick-card-sub { font-size:.75rem;opacity:.6;margin-top:3px; }
+.chart-container { position:relative;height:200px; }
+</style>
+{% endblock %}
+
+{% block fab_items %}
+<a href="{% url 'teacher:assignments' %}" class="fab-menu-item"><span class="fab-icon" style="background:#EFF0FF;color:var(--primary);"><i class="fas fa-file-alt"></i></span> New Assignment</a>
+<a href="{% url 'teacher:quizzes' %}" class="fab-menu-item"><span class="fab-icon" style="background:#F3E8FF;color:#9B59B6;"><i class="fas fa-question-circle"></i></span> New Quiz</a>
+<a href="{% url 'teacher:attendance' %}" class="fab-menu-item"><span class="fab-icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-calendar-check"></i></span> Mark Attendance</a>
+{% endblock %}
+{% block content %}
+<!-- Stats Row -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--primary);">{{ total_students }}</div><div class="lbl">My Students</div></div>
+    <div class="icon" style="background:#EFF0FF;color:var(--primary);"><i class="fas fa-user-graduate"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--success);">{{ today_present }}</div><div class="lbl">Present Today</div></div>
+    <div class="icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-check-circle"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--warning);">{{ pending_assignments }}</div><div class="lbl">Pending Reviews</div></div>
+    <div class="icon" style="background:#FFF8E1;color:var(--warning);"><i class="fas fa-clock"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--accent2);">{{ unanswered_doubts }}</div><div class="lbl">Unanswered Doubts</div></div>
+    <div class="icon" style="background:#FFE8E8;color:var(--accent2);"><i class="fas fa-question-circle"></i></div>
+  </div>
+</div>
+
+<!-- Quick Action Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px;">
+  <a href="{% url 'teacher:assignments' %}" class="quick-card" style="background:linear-gradient(135deg,#1C1F4A,#2A3080);">
+    <i class="fas fa-file-alt"></i>
+    <div class="quick-card-title">Assignments</div>
+    <div class="quick-card-sub">Give & Review</div>
+  </a>
+  <a href="{% url 'teacher:quizzes' %}" class="quick-card" style="background:linear-gradient(135deg,#9B59B6,#8E44AD);">
+    <i class="fas fa-question-circle"></i>
+    <div class="quick-card-title">Quizzes</div>
+    <div class="quick-card-sub">MCQ & Short Q</div>
+  </a>
+  <a href="{% url 'teacher:notes' %}" class="quick-card" style="background:linear-gradient(135deg,#16A085,#1ABC9C);">
+    <i class="fas fa-book-open"></i>
+    <div class="quick-card-title">Notes</div>
+    <div class="quick-card-sub">PDF & PPT</div>
+  </a>
+  <a href="{% url 'teacher:doubts' %}" class="quick-card" style="background:linear-gradient(135deg,#E67E22,#F39C12);">
+    <i class="fas fa-comments"></i>
+    <div class="quick-card-title">Doubts</div>
+    <div class="quick-card-sub">Answer Students</div>
+  </a>
+  <a href="{% url 'teacher:attendance' %}" class="quick-card" style="background:linear-gradient(135deg,#27AE60,#2ECC71);">
+    <i class="fas fa-calendar-check"></i>
+    <div class="quick-card-title">Attendance</div>
+    <div class="quick-card-sub">Mark Present</div>
+  </a>
+  <a href="{% url 'teacher:marks' %}" class="quick-card" style="background:linear-gradient(135deg,#2980B9,#3498DB);">
+    <i class="fas fa-star-half-alt"></i>
+    <div class="quick-card-title">Marks</div>
+    <div class="quick-card-sub">Grade Students</div>
+  </a>
+  <a href="{% url 'teacher:rewards' %}" class="quick-card" style="background:linear-gradient(135deg,#C0392B,#E74C3C);">
+    <i class="fas fa-trophy"></i>
+    <div class="quick-card-title">Rewards</div>
+    <div class="quick-card-sub">Give Badges</div>
+  </a>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2" style="margin-bottom:24px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-bar" style="color:var(--primary);margin-right:8px;"></i>Class Overview</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-container"><canvas id="classChart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-comments" style="color:var(--accent);margin-right:8px;"></i>Recent Doubts</span>
+      <a href="{% url 'teacher:doubts' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if recent_doubts %}
+      {% for d in recent_doubts %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+          <div style="font-weight:600;font-size:.875rem;">{{ d.title }}</div>
+          {% if not d.is_answered %}<span class="badge-pill badge-pending">Unanswered</span>
+          {% else %}<span class="badge-pill badge-graded">Answered</span>{% endif %}
+        </div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:2px;">by {{ d.student.name }} · {{ d.created_at|timesince }} ago</div>
+      </div>
+      {% endfor %}
+      {% else %}<div class="empty-state" style="padding:30px;"><i class="fas fa-comments"></i><p>No doubts raised</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Recent Assignments -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-file-alt" style="color:var(--primary);margin-right:8px;"></i>Recent Assignments</span>
+    <a href="{% url 'teacher:assignments' %}" class="btn btn-outline btn-sm">View All</a>
+  </div>
+  <div class="card-body" style="padding-top:12px;">
+    {% if recent_assignments %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Assignment</th><th>Due Date</th><th>Submissions</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for a in recent_assignments %}
+        <tr>
+          <td style="font-weight:600;">{{ a.title }}</td>
+          <td style="color:var(--text-muted);">{{ a.due_date|date:"M d, Y" }}</td>
+          <td><span class="badge-pill badge-submitted">{{ a.get_submission_count }} submitted</span></td>
+          <td><a href="{% url 'teacher:assignment_detail' a.pk %}" class="btn btn-outline btn-sm">Review</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty-state" style="padding:30px;"><i class="fas fa-file-alt"></i><p>No assignments yet</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#7B80A0';
+
+const classCtx = document.getElementById('classChart');
+if (classCtx) {
+  new Chart(classCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Total Students', 'Present Today', 'Pending Reviews', 'Open Doubts'],
+      datasets: [{
+        data: [{{ total_students }}, {{ today_present }}, {{ pending_assignments }}, {{ unanswered_doubts }}],
+        backgroundColor: ['#1C1F4A', '#27AE60', '#F39C12', '#E74C3C'],
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#E8EAF6' }, ticks: { stepSize: 1 } },
+        x: { grid: { display: false } }
+      },
+      animation: { duration: 900, easing: 'easeOutQuart' }
+    }
+  });
+}
+</script>
+{% endblock %}

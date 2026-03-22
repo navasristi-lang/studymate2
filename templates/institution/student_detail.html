@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}Institution{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">I</div>{% endblock %}
+{% block sidebar_nav %}
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item active"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}{{ student.name }}{% endblock %}
+{% block page_subtitle %}{{ student.student_id }} – Student Profile{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:20px;display:flex;gap:10px;">
+  <a href="{% url 'institution:edit_student' student_id=student.student_id %}" class="btn btn-primary">
+    <i class="fas fa-edit"></i> Edit Student
+  </a>
+  <a href="{% url 'institution:report_card' student_id=student.student_id %}" class="btn" style="background:#E8F0FE;color:#1A56DB;border:1px solid #C3D3FB;">
+    <i class="fas fa-file-alt"></i> Report Card
+  </a>
+  <form method="post" action="{% url 'institution:delete_student' student_id=student.student_id %}" onsubmit="return confirm('Delete {{ student.name }}? This cannot be undone.');">
+    {% csrf_token %}
+    <button type="submit" class="btn" style="background:#FEE8E8;color:var(--danger);border:1px solid #FBBABA;">
+      <i class="fas fa-trash"></i> Delete Student
+    </button>
+  </form>
+</div>
+<div class="grid-2" style="margin-bottom:24px;">
+  <div class="card">
+    <div class="card-body" style="text-align:center;padding:32px 24px;">
+      {% if student.profile_pic %}
+      <img src="{{ student.profile_pic.url }}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);margin-bottom:14px;">
+      {% else %}
+      <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#4ECDC4);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:#fff;margin:0 auto 14px;">{{ student.name|first }}</div>
+      {% endif %}
+      <h3 style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:4px;">{{ student.name }}</h3>
+      <code style="background:var(--bg);padding:4px 12px;border-radius:6px;font-size:.85rem;color:var(--primary);font-weight:600;">{{ student.student_id }}</code>
+      <div style="margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left;">
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Branch</div><div style="font-weight:600;font-size:.875rem;">{{ student.branch.name|default:"—" }}</div></div>
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Year</div><div style="font-weight:600;font-size:.875rem;">{{ student.year_joined }}</div></div>
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Attendance</div><div style="font-weight:600;font-size:.875rem;color:{% if student.get_attendance_percent >= 75 %}var(--success){% else %}var(--danger){% endif %};">{{ student.get_attendance_percent }}%</div></div>
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">Stars</div><div style="font-weight:600;font-size:.875rem;color:var(--accent);">⭐ {{ student.total_stars }}</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><span class="card-title">Recent Marks</span></div>
+      <div class="card-body">
+        {% if marks %}
+        {% for m in marks %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div><div style="font-weight:600;font-size:.875rem;">{{ m.description|default:m.subject.name }}</div><div style="font-size:.72rem;color:var(--text-muted);">{{ m.get_category_display }} – {{ m.date }}</div></div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--primary);">{{ m.marks_obtained }}/{{ m.total_marks }}</div>
+        </div>
+        {% endfor %}
+        {% else %}<p style="color:var(--text-muted);font-size:.875rem;">No marks yet.</p>{% endif %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><span class="card-title">Rewards & Badges</span></div>
+      <div class="card-body">
+        {% if rewards %}
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        {% for r in rewards %}
+        <div style="background:linear-gradient(135deg,#FFF8E1,#FFF3CD);border:1px solid #FFD54F;border-radius:10px;padding:10px 14px;text-align:center;min-width:100px;">
+          <div style="font-size:1.5rem;">{{ r.get_badge_type_display|slice:":2" }}</div>
+          <div style="font-size:.7rem;color:#856F20;font-weight:600;">{{ r.get_badge_type_display|slice:"3:" }}</div>
+        </div>
+        {% endfor %}
+        </div>
+        {% else %}<p style="color:var(--text-muted);font-size:.875rem;">No rewards yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title">Recent Attendance</span></div>
+  <div class="card-body">
+    {% if attendance %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Faculty</th></tr></thead>
+        <tbody>
+        {% for a in attendance %}
+        <tr>
+          <td>{{ a.date }}</td>
+          <td>{{ a.subject.name }}</td>
+          <td><span class="badge-pill badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
+          <td>{{ a.faculty.name }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty-state"><i class="fas fa-calendar"></i><p>No attendance records.</p></div>{% endif %}
+  </div>
+</div>
+{% endblock %}

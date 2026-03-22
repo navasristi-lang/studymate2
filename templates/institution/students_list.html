@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Students – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item active"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+      <a href="{% url 'institution:bulk_add_students' %}" class="btn btn-outline" style="border-color:var(--primary);color:var(--primary);"><i class="fas fa-users"></i> Bulk Add Students</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Students{% endblock %}
+{% block page_subtitle %}{{ students.count }} students enrolled{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-user-graduate" style="color:var(--primary);margin-right:8px;"></i>All Students</span>
+    <a href="{% url 'institution:add_student' %}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Student</a>
+  </div>
+  <div class="card-body">
+    <!-- Filters -->
+    <form method="get" style="margin-bottom:20px;">
+      <!-- Row 1: search + add -->
+      <div style="display:flex;gap:12px;margin-bottom:10px;">
+        <input type="text" name="search" value="{{ search }}" class="form-control" placeholder="Search by name or ID..." style="flex:1;">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Filter</button>
+        <a href="{% url 'institution:students_list' %}" class="btn btn-outline">Clear</a>
+      </div>
+      <!-- Row 2: dropdowns -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <select name="stream" class="form-control" style="flex:1;min-width:140px;" onchange="this.form.submit()">
+          <option value="">All Streams</option>
+          {% for s in streams %}
+          <option value="{{ s.id }}" {% if stream_filter == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+        <select name="branch" class="form-control" style="flex:1;min-width:140px;" onchange="this.form.submit()">
+          <option value="">All Branches</option>
+          {% for b in branches %}
+          <option value="{{ b.id }}" {% if branch_filter == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }} ({{ b.stream.code }})</option>
+          {% endfor %}
+        </select>
+        <select name="section" class="form-control" style="flex:1;min-width:140px;" onchange="this.form.submit()">
+          <option value="">All Sections</option>
+          {% for sec in sections %}
+          <option value="{{ sec.id }}" {% if section_filter == sec.id|stringformat:"s" %}selected{% endif %}>{{ sec.get_display_name }}</option>
+          {% endfor %}
+        </select>
+        <select name="year" class="form-control" style="flex:1;min-width:120px;" onchange="this.form.submit()">
+          <option value="">All Years</option>
+          {% for y in years %}
+          <option value="{{ y }}" {% if year_filter == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <!-- Active filter badges -->
+      {% if stream_filter or branch_filter or section_filter or year_filter or search %}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+        <span style="font-size:.75rem;color:var(--text-muted);">Active filters:</span>
+        {% if search %}<span style="background:#EFF0FF;color:var(--primary);padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">Search: "{{ search }}"</span>{% endif %}
+        {% if stream_filter %}{% for s in streams %}{% if s.id|stringformat:"s" == stream_filter %}<span style="background:#E1F5EE;color:#0F6E56;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">Stream: {{ s.name }}</span>{% endif %}{% endfor %}{% endif %}
+        {% if branch_filter %}{% for b in branches %}{% if b.id|stringformat:"s" == branch_filter %}<span style="background:#FFF3E0;color:#854F0B;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">Branch: {{ b.name }}</span>{% endif %}{% endfor %}{% endif %}
+        {% if section_filter %}{% for sec in sections %}{% if sec.id|stringformat:"s" == section_filter %}<span style="background:#FBEAF0;color:#993556;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">Section: {{ sec.get_display_name }}</span>{% endif %}{% endfor %}{% endif %}
+        {% if year_filter %}<span style="background:#F3E8FF;color:#6B21A8;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">Year: {{ year_filter }}</span>{% endif %}
+        <span style="font-size:.75rem;color:var(--text-muted);">— {{ students.count }} result{{ students.count|pluralize }}</span>
+      </div>
+      {% endif %}
+    </form>
+
+    {% if students %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>ID</th>
+            <th>Branch</th>
+            <th>Stream</th>
+            <th style="white-space:nowrap;">Section</th>
+            <th>Year</th>
+            <th>Attendance</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for s in students %}
+        <tr>
+          <td style="min-width:160px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              {% if s.profile_pic %}
+              <img src="{{ s.profile_pic.url }}" class="avatar avatar-sm" style="width:34px;height:34px;border-radius:50%;object-fit:cover;flex-shrink:0;">
+              {% else %}
+              <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#4ECDC4);display:flex;align-items:center;justify-content:center;font-size:.75rem;font-weight:700;color:#fff;flex-shrink:0;">{{ s.name|first }}</div>
+              {% endif %}
+              <div style="min-width:0;">
+                <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ s.name }}</div>
+                <div style="font-size:.72rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px;">{{ s.email|default:"No email" }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="white-space:nowrap;"><code style="background:var(--bg);padding:3px 10px;border-radius:6px;font-size:.8rem;color:var(--primary);font-weight:600;">{{ s.student_id }}</code></td>
+          <td style="white-space:nowrap;">{{ s.branch.name|default:"—" }}</td>
+          <td style="white-space:nowrap;">{{ s.branch.stream.name|default:"—" }}</td>
+          <td style="white-space:nowrap;">
+            {% if s.section %}
+            <a href="{% url 'institution:section_detail' s.section.id %}" style="background:#EFF0FF;color:var(--primary);padding:3px 10px;border-radius:6px;font-size:.78rem;font-weight:600;text-decoration:none;white-space:nowrap;display:inline-block;">
+              {{ s.section.get_display_name }}
+            </a>
+            {% else %}
+            <span style="color:var(--text-muted);font-size:.78rem;">—</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">{{ s.year_joined }}</td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div class="progress-bar-wrap" style="width:50px;"><div class="progress-bar-fill" style="width:{{ s.get_attendance_percent }}%;"></div></div>
+              <span style="font-size:.78rem;font-weight:600;">{{ s.get_attendance_percent }}%</span>
+            </div>
+          </td>
+          <td style="white-space:nowrap;">
+            <div style="display:flex;gap:6px;align-items:center;">
+              <a href="{% url 'institution:student_detail' s.student_id %}" class="btn btn-outline btn-sm"><i class="fas fa-eye"></i> View</a>
+              <form method="post" action="{% url 'institution:delete_student' s.student_id %}" onsubmit="return confirm('Permanently delete {{ s.name }}? This cannot be undone.')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm" style="background:#FEE2E2;color:#DC2626;border:1px solid #FECACA;"><i class="fas fa-trash"></i></button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-user-graduate"></i><p>No students found. <a href="{% url 'institution:add_student' %}">Add the first student →</a></p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

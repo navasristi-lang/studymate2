@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STUDYMATE – Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root {
+  --primary: #1C1F4A;
+  --accent: #F4A826;
+  --bg: #F7F8FF;
+  --card-bg: #FFFFFF;
+  --text: #1A1D35;
+  --text-muted: #7B80A0;
+  --border: #E8EAF6;
+  --danger: #E74C3C;
+  --success: #27AE60;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+}
+
+/* Left Panel */
+.auth-left {
+  width: 50%;
+  background: var(--primary);
+  padding: 50px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.auth-left::before {
+  content: '';
+  position: absolute;
+  width: 500px; height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244,168,38,0.12) 0%, transparent 70%);
+  top: -100px; right: -100px;
+  pointer-events: none;
+}
+
+.auth-left::after {
+  content: '';
+  position: absolute;
+  width: 300px; height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(78,205,196,0.08) 0%, transparent 70%);
+  bottom: -50px; left: -50px;
+  pointer-events: none;
+}
+
+.brand .logo-text {
+  font-family: 'Syne', sans-serif;
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.brand .logo-text span { color: var(--accent); }
+.brand .tagline { font-size: .85rem; color: rgba(255,255,255,.4); margin-top: 6px; letter-spacing: 2px; text-transform: uppercase; }
+
+.hero-content { position: relative; z-index: 2; }
+.hero-content h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 2.4rem;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+  margin-bottom: 20px;
+}
+
+.hero-content h2 span { color: var(--accent); }
+
+.hero-content p { font-size: 1rem; color: rgba(255,255,255,.55); line-height: 1.7; max-width: 360px; }
+
+.feature-pills { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 30px; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1);
+  padding: 8px 16px;
+  border-radius: 30px;
+  font-size: .78rem;
+  color: rgba(255,255,255,.7);
+}
+
+.pill i { color: var(--accent); font-size: .75rem; }
+
+.hero-stats { display: flex; gap: 30px; }
+.hero-stat .num { font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800; color: #fff; }
+.hero-stat .lbl { font-size: .72rem; color: rgba(255,255,255,.35); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* Right Panel */
+.auth-right {
+  width: 50%;
+  padding: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-form-box { width: 100%; max-width: 400px; }
+
+.auth-form-box .welcome { font-size: .8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-bottom: 8px; }
+
+.auth-form-box h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--primary);
+  margin-bottom: 30px;
+}
+
+.tab-switch {
+  display: flex;
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 28px;
+  border: 1px solid var(--border);
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-muted);
+  transition: all .2s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.tab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 8px rgba(28,31,74,0.1); }
+
+.form-group { margin-bottom: 18px; }
+
+.form-label {
+  display: block;
+  font-size: .8rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 7px;
+}
+
+.input-wrap { position: relative; }
+
+.input-wrap i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: .85rem;
+}
+
+.form-control {
+  width: 100%;
+  padding: 12px 16px 12px 42px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: .9rem;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  transition: all .2s;
+  outline: none;
+}
+
+.form-control:focus { border-color: var(--primary); background: #fff; box-shadow: 0 0 0 3px rgba(28,31,74,0.07); }
+
+.btn-submit {
+  width: 100%;
+  padding: 14px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+
+.btn-submit:hover { background: #2A2E6E; transform: translateY(-1px); box-shadow: 0 6px 18px rgba(28,31,74,0.2); }
+
+.form-footer { text-align: center; margin-top: 20px; font-size: .83rem; color: var(--text-muted); }
+.form-footer a { color: var(--primary); font-weight: 600; text-decoration: none; }
+.form-footer a:hover { color: var(--accent); }
+
+.alert {
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: .85rem;
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+
+.alert-danger { background: #FEE8E8; color: #C0392B; border-left: 4px solid var(--danger); }
+.alert-success { background: #E8F8EE; color: #1B7A3B; border-left: 4px solid var(--success); }
+
+.hint-box {
+  background: linear-gradient(135deg, #EFF0FF, #E8EAF6);
+  border: 1px solid #C5CAE9;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-top: 20px;
+  font-size: .78rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.hint-box strong { color: var(--primary); display: block; margin-bottom: 4px; font-size: .8rem; }
+
+@media (max-width: 768px) {
+  .auth-left { display: none; }
+  .auth-right { width: 100%; padding: 30px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="auth-left">
+  <div class="brand">
+    <div class="logo-text">STUDY<span>MATE</span></div>
+    <div class="tagline">Education Management Platform</div>
+  </div>
+
+  <div class="hero-content">
+    <h2>Smart Learning,<br><span>Better Outcomes</span></h2>
+    <p>A complete platform for institutions, faculty, and students to manage academics, track progress, and collaborate in real time.</p>
+    <div class="feature-pills">
+      <div class="pill"><i class="fas fa-check"></i> Attendance Tracking</div>
+      <div class="pill"><i class="fas fa-check"></i> Quiz &amp; Assignments</div>
+      <div class="pill"><i class="fas fa-check"></i> Live Doubt Sessions</div>
+      <div class="pill"><i class="fas fa-check"></i> Reward System</div>
+      <div class="pill"><i class="fas fa-check"></i> Notes &amp; Resources</div>
+    </div>
+  </div>
+
+  <div class="hero-stats">
+    <div class="hero-stat">
+      <div class="num">3</div>
+      <div class="lbl">Portals</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">∞</div>
+      <div class="lbl">Students</div>
+    </div>
+    <div class="hero-stat">
+      <div class="num">100%</div>
+      <div class="lbl">Digital</div>
+    </div>
+  </div>
+</div>
+
+<div class="auth-right">
+  <div class="auth-form-box">
+    <div class="welcome">Welcome back</div>
+    <h3>Sign in to<br>STUDYMATE</h3>
+
+    {% if messages %}
+      {% for msg in messages %}
+      <div class="alert alert-{{ msg.tags }}">
+        <i class="fas fa-exclamation-circle"></i> {{ msg }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" id="loginForm">
+      {% csrf_token %}
+      <div class="form-group">
+        <label class="form-label">User ID / Institution Code</label>
+        <div class="input-wrap">
+          <i class="fas fa-id-card"></i>
+          <input type="text" name="username" class="form-control" placeholder="e.g. 26BCSA11 or INST01" required autocomplete="username" style="text-transform:uppercase;">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <i class="fas fa-lock"></i>
+          <input type="password" name="password" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+        </div>
+      </div>
+      <button type="submit" class="btn-submit">
+        <i class="fas fa-arrow-right"></i> Sign In
+      </button>
+    </form>
+
+    <div class="form-footer">
+      New institution? <a href="{% url 'accounts:register' %}">Create an Account</a>
+    </div>
+
+    <div class="hint-box">
+      <strong><i class="fas fa-lightbulb"></i> Login Guide</strong>
+      <b>Institution:</b> Use your institution code<br>
+      <b>Faculty/Students:</b> Use your generated ID (e.g. 26BCSA11)<br>
+      Default password: <b>12345678</b> (change after first login)
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

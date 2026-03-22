@@ -1,0 +1,94 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Syllabus – STUDYMATE{% endblock %}
+{% block nav_syllabus %}active{% endblock %}
+{% block page_title %}Syllabus Tracker{% endblock %}
+{% block page_subtitle %}Track topics covered for {{ subject.name|default:"your subject" }}{% endblock %}
+
+{% block content %}
+{% include "teacher/partials/section_selector.html" %}
+
+<div class="grid-2" style="align-items:start;gap:24px;">
+
+  <!-- Add Topic -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-plus" style="color:var(--accent);margin-right:8px;"></i>Add Topic</span></div>
+    <div class="card-body">
+      {% if subject and selected_section %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_topic">
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+        <div class="form-group">
+          <label class="form-label">Topic Title *</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g. Chapter 1: Introduction" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="3" placeholder="Optional details..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-plus"></i> Add Topic</button>
+      </form>
+      {% else %}
+      <div class="empty-state"><i class="fas fa-book"></i><p>{% if not subject %}No subject assigned.{% else %}Select a section above.{% endif %}</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Progress + Topics -->
+  <div>
+    <!-- Progress Bar -->
+    {% if total > 0 %}
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-body" style="padding:18px 20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-weight:700;font-size:.875rem;">Overall Progress</span>
+          <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:{% if progress >= 75 %}var(--success){% elif progress >= 40 %}var(--warning){% else %}var(--danger){% endif %};">{{ progress }}%</span>
+        </div>
+        <div style="background:var(--border);border-radius:99px;height:10px;overflow:hidden;">
+          <div style="height:100%;border-radius:99px;width:{{ progress }}%;background:{% if progress >= 75 %}var(--success){% elif progress >= 40 %}var(--warning){% else %}var(--danger){% endif %};transition:width .4s ease;"></div>
+        </div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:6px;">{{ covered }} of {{ total }} topics covered</div>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Topics List -->
+    <div class="card">
+      <div class="card-header"><span class="card-title"><i class="fas fa-list-ol" style="margin-right:8px;color:var(--accent);"></i>Topics</span></div>
+      <div class="card-body" style="padding:0;">
+        {% if topics %}
+          {% for topic in topics %}
+          <div style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);{% if topic.is_covered %}background:#F0FDF4;{% endif %}">
+            <!-- Toggle button -->
+            <form method="post" style="flex-shrink:0;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="toggle_covered">
+              <input type="hidden" name="topic_id" value="{{ topic.id }}">
+              {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+              <button type="submit" style="width:26px;height:26px;border-radius:50%;border:2px solid {% if topic.is_covered %}var(--success){% else %}var(--border){% endif %};background:{% if topic.is_covered %}var(--success){% else %}#fff{% endif %};cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;" title="{% if topic.is_covered %}Mark as pending{% else %}Mark as covered{% endif %}">
+                {% if topic.is_covered %}<i class="fas fa-check" style="color:#fff;font-size:.65rem;"></i>{% endif %}
+              </button>
+            </form>
+            <div style="flex:1;">
+              <div style="font-weight:600;font-size:.875rem;{% if topic.is_covered %}text-decoration:line-through;color:var(--text-muted);{% endif %}">{{ topic.title }}</div>
+              {% if topic.description %}<div style="font-size:.75rem;color:var(--text-muted);margin-top:2px;">{{ topic.description }}</div>{% endif %}
+              {% if topic.covered_date %}<div style="font-size:.7rem;color:var(--success);margin-top:2px;"><i class="fas fa-calendar-check" style="margin-right:3px;"></i>Covered {{ topic.covered_date }}</div>{% endif %}
+            </div>
+            <form method="post" onsubmit="return confirm('Delete this topic?');" style="flex-shrink:0;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_topic">
+              <input type="hidden" name="topic_id" value="{{ topic.id }}">
+              {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+              <button type="submit" class="btn btn-sm" style="background:#FEE8E8;color:var(--danger);border:1px solid #FBBABA;"><i class="fas fa-trash"></i></button>
+            </form>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty-state" style="padding:50px;"><i class="fas fa-list-ol"></i><p>No topics yet.<br><span style="font-size:.8rem;color:var(--text-muted);">Add your first syllabus topic.</span></p></div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

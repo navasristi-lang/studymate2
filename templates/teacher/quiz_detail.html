@@ -1,0 +1,132 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}{{ quiz.title }} – STUDYMATE{% endblock %}
+{% block nav_quizzes %}active{% endblock %}
+{% block page_title %}{{ quiz.title }}{% endblock %}
+{% block page_subtitle %}{{ questions.count }} questions · {{ quiz.total_marks }} total marks{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;margin-bottom:24px;">
+  <!-- Add Question -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-plus-circle" style="color:var(--accent);margin-right:8px;"></i>Add Question</span>
+      <a href="{% url 'teacher:quizzes' %}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+    </div>
+    <div class="card-body">
+      <form method="post" id="addQForm">
+        {% csrf_token %}<input type="hidden" name="action" value="add_question">
+        <div class="form-group">
+          <label class="form-label">Question Type</label>
+          <select name="question_type" class="form-control" id="qTypeSelect" onchange="toggleOptions(this.value)">
+            <option value="mcq">Multiple Choice (MCQ)</option>
+            <option value="short">Short Answer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Question *</label>
+          <textarea name="question" class="form-control" rows="3" placeholder="Enter the question..." required></textarea>
+        </div>
+        <div id="mcqOptions">
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Option A</label><input type="text" name="option_a" class="form-control" placeholder="Option A"></div>
+            <div class="form-group"><label class="form-label">Option B</label><input type="text" name="option_b" class="form-control" placeholder="Option B"></div>
+            <div class="form-group"><label class="form-label">Option C</label><input type="text" name="option_c" class="form-control" placeholder="Option C"></div>
+            <div class="form-group"><label class="form-label">Option D</label><input type="text" name="option_d" class="form-control" placeholder="Option D"></div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correct Answer (A/B/C/D or exact text)</label>
+            <input type="text" name="correct_answer" class="form-control" placeholder="e.g. A or the correct option text" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Marks for this question</label>
+          <input type="number" name="marks" class="form-control" value="1" min="1">
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Question</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Questions List -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-list-ol" style="margin-right:8px;"></i>Questions ({{ questions.count }})</span></div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if questions %}
+      {% for q in questions %}
+      <div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:10px;border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--text-muted);">Q{{ forloop.counter }} · {{ q.get_question_type_display }} · {{ q.marks }} mark{{ q.marks|pluralize }}</span>
+        </div>
+        <p style="font-weight:600;font-size:.875rem;margin-bottom:6px;">{{ q.question }}</p>
+        {% if q.question_type == 'mcq' %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:6px;">
+          {% if q.option_a %}<span style="font-size:.78rem;padding:4px 8px;background:#fff;border-radius:4px;border:1px solid var(--border);">A. {{ q.option_a }}</span>{% endif %}
+          {% if q.option_b %}<span style="font-size:.78rem;padding:4px 8px;background:#fff;border-radius:4px;border:1px solid var(--border);">B. {{ q.option_b }}</span>{% endif %}
+          {% if q.option_c %}<span style="font-size:.78rem;padding:4px 8px;background:#fff;border-radius:4px;border:1px solid var(--border);">C. {{ q.option_c }}</span>{% endif %}
+          {% if q.option_d %}<span style="font-size:.78rem;padding:4px 8px;background:#fff;border-radius:4px;border:1px solid var(--border);">D. {{ q.option_d }}</span>{% endif %}
+        </div>
+        {% endif %}
+        <div style="font-size:.75rem;color:var(--success);"><i class="fas fa-check-circle"></i> Correct: <strong>{{ q.correct_answer }}</strong></div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:40px;"><i class="fas fa-question-circle"></i><p>No questions added yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Submissions -->
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-inbox" style="color:var(--info);margin-right:8px;"></i>Submissions ({{ submissions.count }})</span></div>
+  <div class="card-body">
+    {% if submissions %}
+    {% for sub in submissions %}
+    <div style="background:var(--bg);border-radius:12px;padding:18px;margin-bottom:14px;border:1px solid var(--border);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div style="font-weight:700;">{{ sub.student.name }} <span style="font-size:.75rem;color:var(--text-muted);">({{ sub.student.student_id }})</span></div>
+        {% if sub.is_graded %}
+        <span class="badge-pill badge-graded">{{ sub.total_marks }}/{{ quiz.total_marks }}</span>
+        {% else %}
+        <span class="badge-pill badge-pending">Needs Grading</span>
+        {% endif %}
+      </div>
+      {% if not sub.is_graded %}
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="grade_submission"><input type="hidden" name="submission_id" value="{{ sub.id }}">
+        {% for ans in sub.answers.all %}
+        <div style="background:#fff;border-radius:8px;padding:12px;margin-bottom:8px;border:1px solid var(--border);">
+          <div style="font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Q{{ forloop.counter }}: {{ ans.question.question }}</div>
+          <div style="font-size:.875rem;margin-bottom:6px;"><strong>Answer:</strong> {{ ans.answer }}</div>
+          {% if ans.question.question_type == 'mcq' %}
+          <div style="font-size:.78rem;color:{% if ans.is_correct %}var(--success){% else %}var(--danger){% endif %};">
+            {% if ans.is_correct %}<i class="fas fa-check"></i> Correct ({{ ans.question.marks }} marks){% else %}<i class="fas fa-times"></i> Incorrect (0 marks){% endif %}
+          </div>
+          {% else %}
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+            <label style="font-size:.78rem;font-weight:600;">Award marks:</label>
+            <input type="number" name="marks_{{ ans.id }}" class="form-control" style="width:70px;" min="0" max="{{ ans.question.marks }}" value="{{ ans.marks_obtained|default:0 }}">
+            <span style="font-size:.72rem;color:var(--text-muted);">/ {{ ans.question.marks }}</span>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Save Grades</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state"><i class="fas fa-inbox"></i><p>No submissions yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+
+{% block extra_scripts %}
+<script>
+function toggleOptions(type) {
+  document.getElementById('mcqOptions').style.display = type === 'mcq' ? 'block' : 'none';
+}
+</script>
+{% endblock %}
+{% endblock %}

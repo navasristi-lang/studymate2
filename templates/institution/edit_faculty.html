@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block title %}Edit Faculty – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ request.user.institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ request.user.institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item active"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Edit Faculty{% endblock %}
+{% block page_subtitle %}{{ faculty.faculty_id }} – {{ faculty.name }}{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  <div class="grid-2" style="align-items:start;gap:24px;">
+
+    <!-- Left: Basic Info -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title"><i class="fas fa-user-edit" style="color:var(--accent);margin-right:8px;"></i>Basic Information</span>
+      </div>
+      <div class="card-body">
+
+        <!-- Profile pic preview -->
+        <div style="text-align:center;margin-bottom:20px;">
+          {% if faculty.profile_pic %}
+          <img id="pic-preview" src="{{ faculty.profile_pic.url }}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);">
+          {% else %}
+          <div id="pic-preview" style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#4ECDC4);display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;color:#fff;margin:0 auto;">{{ faculty.name|first }}</div>
+          {% endif %}
+          <div style="margin-top:10px;">
+            <label for="pic-input" class="btn btn-sm" style="background:var(--bg);border:1px solid var(--border);color:var(--text);cursor:pointer;">
+              <i class="fas fa-camera"></i> Change Photo
+            </label>
+            <input type="file" id="pic-input" name="profile_pic" accept="image/*" style="display:none;" onchange="previewPic(this)">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="name" class="form-control" value="{{ faculty.name }}" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" name="email" class="form-control" value="{{ faculty.email }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone</label>
+          <input type="text" name="phone" class="form-control" value="{{ faculty.phone }}">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Bio</label>
+          <textarea name="bio" class="form-control" rows="3">{{ faculty.bio }}</textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Faculty ID</label>
+          <input type="text" class="form-control" value="{{ faculty.faculty_id }}" disabled style="opacity:.6;">
+          <small style="color:var(--text-muted);font-size:.75rem;">Faculty ID cannot be changed.</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Subject & Sections -->
+    <div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-book" style="color:var(--accent);margin-right:8px;"></i>Subject Assignment</span>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">Assigned Subject</label>
+            <select name="subject_id" class="form-control">
+              <option value="">— No Subject —</option>
+              {% for sub in subjects %}
+              <option value="{{ sub.id }}" {% if faculty.subject_id == sub.id %}selected{% endif %}>
+                {{ sub.name }} ({{ sub.code }}) — {{ sub.branch.name }}
+              </option>
+              {% endfor %}
+            </select>
+            <small style="color:var(--text-muted);font-size:.75rem;">This determines which subject the teacher marks attendance & marks for.</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header">
+          <span class="card-title"><i class="fas fa-layer-group" style="color:var(--accent);margin-right:8px;"></i>Section Assignments</span>
+        </div>
+        <div class="card-body">
+          {% if sections %}
+          <small style="color:var(--text-muted);font-size:.75rem;display:block;margin-bottom:12px;">Select all sections this faculty teaches.</small>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            {% for sec in sections %}
+            <label style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg);border-radius:8px;border:1.5px solid {% if sec.id in faculty_section_ids %}var(--primary){% else %}var(--border){% endif %};cursor:pointer;transition:border .15s;" class="section-checkbox-label">
+              <input type="checkbox" name="section_ids" value="{{ sec.id }}"
+                     {% if sec.id in faculty_section_ids %}checked{% endif %}
+                     style="width:16px;height:16px;accent-color:var(--primary);"
+                     onchange="this.closest('label').style.borderColor = this.checked ? 'var(--primary)' : 'var(--border)'">
+              <div>
+                <div style="font-weight:600;font-size:.875rem;">{{ sec.get_display_name }}</div>
+                <div style="font-size:.72rem;color:var(--text-muted);">{{ sec.branch.name }} · Year {{ sec.year }} Sem {{ sec.semester }} · {{ sec.get_student_count }} students</div>
+              </div>
+            </label>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p style="color:var(--text-muted);font-size:.875rem;">No sections created yet. Go to <a href="{% url 'institution:sections_list' %}">Sections</a> to create some.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="display:flex;gap:12px;">
+        <button type="submit" class="btn btn-primary btn-lg" style="flex:1;justify-content:center;">
+          <i class="fas fa-save"></i> Save Changes
+        </button>
+        <a href="{% url 'institution:faculty_list' %}" class="btn btn-lg" style="background:var(--bg);border:1px solid var(--border);color:var(--text);">
+          Cancel
+        </a>
+      </div>
+    </div>
+
+  </div>
+</form>
+
+<script>
+function previewPic(input) {
+  if (input.files && input.files[0]) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const preview = document.getElementById('pic-preview');
+      preview.outerHTML = `<img id="pic-preview" src="${e.target.result}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);">`;
+    };
+    reader.readAsDataURL(input.files[0]);
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,217 @@
+{% extends "student/base_student.html" %}
+{% block title %}Student Dashboard – STUDYMATE{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Welcome back, {{ student.name }}! 👋{% endblock %}
+{% block notif_dot %}{% if notifications %}<span class="notif-dot"></span>{% endif %}{% endblock %}
+
+{% block extra_styles %}
+<style>
+.quick-card {
+  border-radius:14px;padding:20px;text-align:center;color:#fff;
+  text-decoration:none;display:block;
+  transition:transform .25s cubic-bezier(.4,0,.2,1), box-shadow .25s;
+  position:relative;overflow:hidden;
+}
+.quick-card::after {
+  content:'';position:absolute;inset:0;
+  background:rgba(255,255,255,0);transition:background .3s;
+}
+.quick-card:hover { transform:translateY(-5px); box-shadow:0 12px 28px rgba(0,0,0,0.2); }
+.quick-card:hover::after { background:rgba(255,255,255,0.1); }
+.quick-card:active { transform:translateY(-1px); }
+.quick-card i { font-size:1.9rem;margin-bottom:8px;display:block;transition:transform .3s; }
+.quick-card:hover i { transform:scale(1.15) rotate(-5deg); }
+.quick-card-title { font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem; }
+.quick-card-sub { font-size:.72rem;opacity:.65;margin-top:3px; }
+
+.notif-item {
+  padding:10px 12px;background:var(--bg);border-radius:8px;
+  margin-bottom:8px;border-left:3px solid var(--accent);
+  transition:transform .2s,box-shadow .2s;animation:fadeSlideUp .35s ease both;
+}
+.notif-item:hover { transform:translateX(3px); box-shadow:2px 0 8px rgba(244,168,38,.15); }
+
+.chart-container { position:relative;height:200px; }
+</style>
+{% endblock %}
+
+{% block fab_items %}
+<a href="{% url 'student:doubts' %}" class="fab-menu-item"><span class="fab-icon" style="background:#FFF3E0;color:var(--accent);"><i class="fas fa-question-circle"></i></span> Ask Doubt</a>
+<a href="{% url 'student:assignments' %}" class="fab-menu-item"><span class="fab-icon" style="background:#EFF0FF;color:var(--primary);"><i class="fas fa-file-alt"></i></span> Assignments</a>
+<a href="{% url 'student:notes' %}" class="fab-menu-item"><span class="fab-icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-book-open"></i></span> Notes</a>
+{% endblock %}
+{% block content %}
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:{% if att_pct >= 75 %}var(--success){% else %}var(--danger){% endif %};">{{ att_pct }}%</div>
+      <div class="lbl">Attendance</div>
+    </div>
+    <div class="icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-calendar-check"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--warning);">{{ pending_assignments }}</div><div class="lbl">Pending Tasks</div></div>
+    <div class="icon" style="background:#FFF8E1;color:var(--warning);"><i class="fas fa-clock"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--info);">{{ avg_pct }}%</div><div class="lbl">Avg Score</div></div>
+    <div class="icon" style="background:#E3F2FD;color:var(--info);"><i class="fas fa-chart-line"></i></div>
+  </div>
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--accent);">{{ total_stars }}</div><div class="lbl">Total Stars ⭐</div></div>
+    <div class="icon" style="background:#FFF3E0;color:var(--accent);"><i class="fas fa-star"></i></div>
+  </div>
+</div>
+
+<!-- Quick Nav Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:28px;">
+  <a href="{% url 'student:assignments' %}" class="quick-card" style="background:linear-gradient(135deg,#1C1F4A,#2A3080);">
+    <i class="fas fa-file-alt"></i>
+    <div class="quick-card-title">Assignments</div>
+    <div class="quick-card-sub">Submit & Track</div>
+  </a>
+  <a href="{% url 'student:quizzes' %}" class="quick-card" style="background:linear-gradient(135deg,#9B59B6,#8E44AD);">
+    <i class="fas fa-question-circle"></i>
+    <div class="quick-card-title">Quizzes</div>
+    <div class="quick-card-sub">Test Yourself</div>
+  </a>
+  <a href="{% url 'student:notes' %}" class="quick-card" style="background:linear-gradient(135deg,#16A085,#1ABC9C);">
+    <i class="fas fa-book-open"></i>
+    <div class="quick-card-title">Notes</div>
+    <div class="quick-card-sub">PDF & PPT</div>
+  </a>
+  <a href="{% url 'student:doubts' %}" class="quick-card" style="background:linear-gradient(135deg,#E67E22,#F39C12);">
+    <i class="fas fa-comments"></i>
+    <div class="quick-card-title">Doubts</div>
+    <div class="quick-card-sub">Ask & Answer</div>
+  </a>
+  <a href="{% url 'student:marks' %}" class="quick-card" style="background:linear-gradient(135deg,#2980B9,#3498DB);">
+    <i class="fas fa-chart-line"></i>
+    <div class="quick-card-title">My Marks</div>
+    <div class="quick-card-sub">View Scores</div>
+  </a>
+  <a href="{% url 'student:rewards' %}" class="quick-card" style="background:linear-gradient(135deg,#C0392B,#E74C3C);">
+    <i class="fas fa-trophy"></i>
+    <div class="quick-card-title">Rewards</div>
+    <div class="quick-card-sub">My Badges</div>
+  </a>
+</div>
+
+<!-- Charts + Notifications -->
+<div class="grid-2" style="margin-bottom:24px;">
+  <!-- Performance chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-radar" style="color:var(--info);margin-right:8px;"></i>My Performance</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-container"><canvas id="perfChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Notifications -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-bell" style="color:var(--accent);margin-right:8px;"></i>Notifications</span>
+      {% if notifications %}<a href="{% url 'student:mark_notifications_read' %}" class="btn btn-outline btn-sm">Mark All Read</a>{% endif %}
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if notifications %}
+      {% for n in notifications %}
+      <div class="notif-item" style="animation-delay:{{ forloop.counter0 }}00ms;">
+        <div style="font-weight:600;font-size:.875rem;">{{ n.title }}</div>
+        <div style="font-size:.78rem;color:var(--text-muted);margin-top:3px;">{{ n.message }}</div>
+        <div style="font-size:.7rem;color:var(--text-muted);margin-top:4px;">{{ n.created_at|timesince }} ago</div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:30px;"><i class="fas fa-bell-slash"></i><p>You're all caught up!</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Rewards + Recent -->
+<div class="grid-2" style="margin-bottom:24px;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-trophy" style="color:var(--accent);margin-right:8px;"></i>My Rewards</span>
+      <a href="{% url 'student:rewards' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if my_rewards %}
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+      {% for r in my_rewards %}
+      <div style="background:linear-gradient(135deg,#FFF8E1,#FFF3CD);border:1px solid #FFD54F;border-radius:10px;padding:10px 14px;text-align:center;transition:transform .2s;" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform=''">
+        <div style="font-size:1.4rem;">{{ r.get_badge_type_display|slice:":2" }}</div>
+        <div style="font-size:.68rem;color:#856F20;font-weight:600;">{{ r.stars }}⭐</div>
+      </div>
+      {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:30px;"><i class="fas fa-medal"></i><p>No rewards yet. Keep working hard!</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-file-alt" style="margin-right:8px;"></i>Recent Assignments</span>
+      <a href="{% url 'student:assignments' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if recent_assignments %}
+      {% for a in recent_assignments %}
+      <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-weight:600;font-size:.875rem;">{{ a.title }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">{{ a.subject.name }} · Due {{ a.due_date|date:"M d" }}</div>
+        </div>
+        <a href="{% url 'student:assignments' %}" class="btn btn-outline btn-sm">Open</a>
+      </div>
+      {% endfor %}
+      {% else %}<div class="empty-state" style="padding:30px;"><i class="fas fa-file-alt"></i><p>No assignments yet</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#7B80A0';
+
+const perfCtx = document.getElementById('perfChart');
+if (perfCtx) {
+  new Chart(perfCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Attendance', 'Avg Score', 'Remaining'],
+      datasets: [{
+        data: [{{ att_pct }}, {{ avg_pct }}, Math.max(0, 100 - ({{ att_pct }} + {{ avg_pct }}) / 2)],
+        backgroundColor: [
+          '{{ att_pct }}' >= 75 ? '#27AE60' : '#E74C3C',
+          '#3498DB',
+          '#E8EAF6'
+        ],
+        borderWidth: 3,
+        borderColor: '#fff',
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '70%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 14, usePointStyle: true } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` } }
+      },
+      animation: { duration: 1000, easing: 'easeOutQuart' }
+    }
+  });
+}
+</script>
+{% endblock %}

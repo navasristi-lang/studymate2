@@ -1,0 +1,41 @@
+{% extends "student/base_student.html" %}
+{% block title %}Quizzes – STUDYMATE{% endblock %}
+{% block nav_quizzes %}active{% endblock %}
+{% block page_title %}Quizzes{% endblock %}
+{% block page_subtitle %}Test your knowledge{% endblock %}
+
+{% block content %}
+{% if quizzes %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;">
+{% for item in quizzes %}
+{% with q=item.quiz sub=item.submission %}
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px;">
+      <span class="badge-pill" style="background:#F3E8FF;color:#6B21A8;">{{ q.get_quiz_type_display }}</span>
+      {% if sub %}
+        {% if sub.is_graded %}<span class="badge-pill badge-graded">{{ sub.total_marks }}/{{ q.total_marks }}</span>
+        {% else %}<span class="badge-pill badge-submitted">Submitted</span>{% endif %}
+      {% else %}<span class="badge-pill badge-pending">Pending</span>{% endif %}
+    </div>
+    <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">{{ q.title }}</h3>
+    {% if q.description %}<p style="font-size:.8rem;color:var(--text-muted);margin-bottom:10px;">{{ q.description }}</p>{% endif %}
+    <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:14px;">
+      <i class="fas fa-list-ol"></i> {{ q.questions.count }} questions &nbsp;·&nbsp;
+      <i class="fas fa-star"></i> {{ q.total_marks }} marks &nbsp;·&nbsp;
+      <i class="fas fa-clock"></i> Due {{ q.due_date|date:"M d, Y" }}
+    </div>
+    {% if not sub %}
+    <a href="{% url 'student:take_quiz' q.pk %}" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-play"></i> Start Quiz</a>
+    {% else %}
+    <div class="btn btn-outline" style="width:100%;justify-content:center;cursor:default;opacity:.6;"><i class="fas fa-check"></i> Submitted</div>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-question-circle"></i><p>No quizzes posted yet.</p></div></div></div>
+{% endif %}
+{% endblock %}

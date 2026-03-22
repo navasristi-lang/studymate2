@@ -1,0 +1,51 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Settings – STUDYMATE{% endblock %}
+{% block nav_settings %}active{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Manage your profile and account{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;margin:0 auto;">
+  <div class="card" style="margin-bottom:20px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-user-edit" style="margin-right:8px;"></i>Profile Information</span></div>
+    <div class="card-body">
+      <div style="text-align:center;margin-bottom:24px;">
+        {% if faculty.profile_pic %}
+        <img src="{{ faculty.profile_pic.url }}" style="width:90px;height:90px;border-radius:50%;object-fit:cover;border:3px solid var(--accent);">
+        {% else %}
+        <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#9B59B6);display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:700;color:#fff;margin:0 auto;">{{ faculty.name|first }}</div>
+        {% endif %}
+        <div style="margin-top:10px;">
+          <code style="background:var(--bg);padding:4px 14px;border-radius:6px;font-size:.9rem;color:var(--primary);font-weight:600;">{{ faculty.faculty_id }}</code>
+        </div>
+      </div>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}<input type="hidden" name="action" value="profile">
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">Full Name</label><input type="text" name="name" class="form-control" value="{{ faculty.name }}"></div>
+          <div class="form-group"><label class="form-label">Email</label><input type="email" name="email" class="form-control" value="{{ faculty.email }}"></div>
+        </div>
+        <div class="form-group"><label class="form-label">Phone</label><input type="tel" name="phone" class="form-control" value="{{ faculty.phone }}"></div>
+        <div class="form-group"><label class="form-label">Bio</label><textarea name="bio" class="form-control" rows="3">{{ faculty.bio }}</textarea></div>
+        <div class="form-group"><label class="form-label">Profile Picture</label><input type="file" name="profile_pic" class="form-control" accept="image/*"></div>
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Save Profile</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-lock" style="margin-right:8px;"></i>Change Password</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="password">
+        <div class="form-group"><label class="form-label">Current Password</label><input type="password" name="old_password" class="form-control" required></div>
+        <div class="grid-2">
+          <div class="form-group"><label class="form-label">New Password</label><input type="password" name="new_password" class="form-control" required></div>
+          <div class="form-group"><label class="form-label">Confirm Password</label><input type="password" name="confirm_password" class="form-control"></div>
+        </div>
+        <button type="submit" class="btn btn-accent"><i class="fas fa-key"></i> Change Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STUDYMATE – Register Institution</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root { --primary:#1C1F4A; --accent:#F4A826; --bg:#F7F8FF; --text:#1A1D35; --text-muted:#7B80A0; --border:#E8EAF6; --danger:#E74C3C; --success:#27AE60; }
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+.reg-box { background:#fff; border-radius:18px; padding:48px; width:min(520px,100%); box-shadow:0 8px 40px rgba(28,31,74,0.1); border:1px solid var(--border); }
+.brand { text-align:center; margin-bottom:32px; }
+.logo-text { font-family:'Syne',sans-serif; font-size:2rem; font-weight:800; color:var(--primary); }
+.logo-text span { color:var(--accent); }
+.sub { font-size:.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:2px; margin-top:4px; }
+h3 { font-family:'Syne',sans-serif; font-size:1.5rem; font-weight:700; color:var(--primary); margin-bottom:6px; }
+.desc { font-size:.85rem; color:var(--text-muted); margin-bottom:28px; }
+.form-group { margin-bottom:18px; }
+.form-label { display:block; font-size:.8rem; font-weight:600; color:var(--text); margin-bottom:7px; }
+.input-wrap { position:relative; }
+.input-wrap i { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:.85rem; }
+.form-control { width:100%; padding:12px 16px 12px 42px; border:1.5px solid var(--border); border-radius:10px; font-size:.9rem; font-family:'DM Sans',sans-serif; color:var(--text); background:var(--bg); transition:all .2s; outline:none; }
+.form-control:focus { border-color:var(--primary); background:#fff; box-shadow:0 0 0 3px rgba(28,31,74,0.07); }
+.btn-submit { width:100%; padding:14px; background:var(--primary); color:#fff; border:none; border-radius:10px; font-size:1rem; font-weight:700; cursor:pointer; font-family:'DM Sans',sans-serif; transition:all .2s; }
+.btn-submit:hover { background:#2A2E6E; transform:translateY(-1px); box-shadow:0 6px 18px rgba(28,31,74,0.2); }
+.form-footer { text-align:center; margin-top:18px; font-size:.83rem; color:var(--text-muted); }
+.form-footer a { color:var(--primary); font-weight:600; text-decoration:none; }
+.alert { padding:12px 16px; border-radius:8px; font-size:.85rem; margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+.alert-danger { background:#FEE8E8; color:#C0392B; border-left:4px solid var(--danger); }
+.alert-success { background:#E8F8EE; color:#1B7A3B; border-left:4px solid var(--success); }
+.note-box { background:#FFFBF0; border:1px solid #FFE082; border-radius:10px; padding:14px 16px; font-size:.78rem; color:#856F20; margin-bottom:22px; line-height:1.6; }
+</style>
+</head>
+<body>
+<div class="reg-box">
+  <div class="brand">
+    <div class="logo-text">STUDY<span>MATE</span></div>
+    <div class="sub">Institution Registration</div>
+  </div>
+  <h3>Create Your Institution</h3>
+  <p class="desc">Register your institution to get started. Only institutions can create new accounts.</p>
+
+  {% if messages %}{% for msg in messages %}
+  <div class="alert alert-{{ msg.tags }}"><i class="fas fa-exclamation-circle"></i> {{ msg }}</div>
+  {% endfor %}{% endif %}
+
+  <div class="note-box">
+    <i class="fas fa-info-circle"></i> <strong>Important:</strong> The Institution Code you choose will be your login username. Choose a short, unique code (e.g., IITB, NMIMS, ABCCollege).
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <div class="form-group">
+      <label class="form-label">Institution Name</label>
+      <div class="input-wrap">
+        <i class="fas fa-university"></i>
+        <input type="text" name="name" class="form-control" placeholder="e.g. ABC Institute of Technology" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Institution Code (Login Username)</label>
+      <div class="input-wrap">
+        <i class="fas fa-hashtag"></i>
+        <input type="text" name="code" class="form-control" placeholder="e.g. ABCTECH" required style="text-transform:uppercase;" maxlength="20">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email Address</label>
+      <div class="input-wrap">
+        <i class="fas fa-envelope"></i>
+        <input type="email" name="email" class="form-control" placeholder="admin@institution.edu" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password" name="password" class="form-control" placeholder="Min 8 characters" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Confirm Password</label>
+      <div class="input-wrap">
+        <i class="fas fa-lock"></i>
+        <input type="password" name="confirm_password" class="form-control" placeholder="Repeat password" required>
+      </div>
+    </div>
+    <button type="submit" class="btn-submit">Create Institution Account</button>
+  </form>
+  <div class="form-footer">Already registered? <a href="{% url 'accounts:login' %}">Sign In</a></div>
+</div>
+</body>
+</html>

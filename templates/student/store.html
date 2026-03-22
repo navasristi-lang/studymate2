@@ -1,0 +1,58 @@
+{% extends "student/base_student.html" %}
+{% block title %}Theme Store – STUDYMATE{% endblock %}
+{% block nav_store %}active{% endblock %}
+{% block page_title %}Theme Store{% endblock %}
+{% block page_subtitle %}Customise your STUDYMATE experience{% endblock %}
+
+{% block content %}
+{% if upi_id %}
+<div style="background:linear-gradient(135deg,var(--primary),#2A3080);color:#fff;border-radius:14px;padding:22px 26px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
+  <div>
+    <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;">💳 How to Purchase a Theme</div>
+    <div style="font-size:.85rem;opacity:.8;line-height:1.6;">1. Note the theme price &nbsp;2. Transfer to UPI below &nbsp;3. Contact your institution with screenshot &nbsp;4. Theme will be unlocked for you</div>
+  </div>
+  <div style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:14px 20px;text-align:center;">
+    <div style="font-size:.72rem;opacity:.6;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">UPI ID</div>
+    <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;">{{ upi_id }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;">
+{% for item in themes %}
+{% with t=item.theme owned=item.owned %}
+<div class="card" style="overflow:hidden;">
+  <!-- Theme Preview -->
+  <div style="height:120px;background:linear-gradient(135deg,{{ t.primary_color }},{{ t.accent_color }});position:relative;">
+    <div style="position:absolute;bottom:12px;left:14px;display:flex;gap:6px;">
+      <div style="width:14px;height:14px;border-radius:50%;background:{{ t.bg_color }};border:2px solid rgba(255,255,255,.4);"></div>
+      <div style="width:14px;height:14px;border-radius:50%;background:{{ t.accent_color }};border:2px solid rgba(255,255,255,.4);"></div>
+      <div style="width:14px;height:14px;border-radius:50%;background:{{ t.primary_color }};border:2px solid rgba(255,255,255,.4);"></div>
+    </div>
+    {% if owned %}
+    <div style="position:absolute;top:10px;right:10px;background:var(--success);color:#fff;font-size:.7rem;font-weight:700;padding:3px 10px;border-radius:12px;"><i class="fas fa-check"></i> Owned</div>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;">{{ t.name }}</span>
+      <span style="font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);font-size:1rem;">₹{{ t.price }}</span>
+    </div>
+    {% if t.description %}<p style="font-size:.78rem;color:var(--text-muted);margin-bottom:14px;line-height:1.5;">{{ t.description }}</p>{% endif %}
+    <div style="display:flex;gap:8px;">
+      {% if owned %}
+      <a href="{% url 'student:apply_theme' t.id %}" class="btn btn-success btn-sm" style="flex:1;justify-content:center;"><i class="fas fa-paint-brush"></i> Apply</a>
+      {% else %}
+      <a href="{% url 'student:mark_theme_purchased' t.id %}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;" onclick="return confirm('Have you completed the payment of ₹{{ t.price }}? Click OK only after payment.')"><i class="fas fa-unlock"></i> Unlock (₹{{ t.price }})</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endwith %}
+{% endfor %}
+</div>
+
+{% if not themes %}
+<div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-store"></i><p>No themes available yet. Check back soon!</p></div></div></div>
+{% endif %}
+{% endblock %}

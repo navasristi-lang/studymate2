@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Track Attendance – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Attendance Tracker{% endblock %}
+{% block page_subtitle %}Monitor student attendance across all subjects{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-filter" style="margin-right:8px;"></i>Filter Attendance</span></div>
+  <div class="card-body">
+    <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;">
+      <select name="branch" class="form-control" style="flex:1;min-width:160px;">
+        <option value="">All Branches</option>
+        {% for b in branches %}<option value="{{ b.id }}" {% if request.GET.branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+      </select>
+      <select name="subject" class="form-control" style="flex:1;min-width:160px;">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}<option value="{{ s.id }}" {% if request.GET.subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+      <input type="date" name="date" value="{{ request.GET.date }}" class="form-control" style="flex:1;min-width:140px;">
+      <button type="submit" class="btn btn-primary"><i class="fas fa-search"></i> Apply</button>
+      <a href="{% url 'institution:track_attendance' %}" class="btn btn-outline">Reset</a>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-calendar-check" style="color:var(--success);margin-right:8px;"></i>Attendance Records</span></div>
+  <div class="card-body">
+    {% if attendance_records %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Student</th><th>Subject</th><th>Faculty</th><th>Date</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for rec in attendance_records %}
+        <tr>
+          <td>
+            <div style="font-weight:600;">{{ rec.student.name }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);">{{ rec.student.student_id }}</div>
+          </td>
+          <td>{{ rec.subject.name }}</td>
+          <td>{{ rec.faculty.name }}</td>
+          <td>{{ rec.date }}</td>
+          <td><span class="badge-pill badge-{{ rec.status }}">{{ rec.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-calendar-times"></i><p>No attendance records found for the selected filters.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

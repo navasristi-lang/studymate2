@@ -1,0 +1,86 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Internal Marks – STUDYMATE{% endblock %}
+{% block nav_internal_marks %}active{% endblock %}
+{% block page_title %}Internal Marks{% endblock %}
+{% block page_subtitle %}Calculated internal scores for {{ subject.name|default:"your subject" }}{% endblock %}
+
+{% block content %}
+{% include "teacher/partials/section_selector.html" %}
+
+{% if not subject %}
+<div style="background:#FFF8E1;border:1.5px solid #F6AD55;border-radius:10px;padding:14px 18px;margin-bottom:20px;color:#B7791F;font-size:.875rem;">
+  <i class="fas fa-exclamation-triangle" style="margin-right:8px;"></i>No subject assigned. Contact the institution admin.
+</div>
+{% elif not weightage %}
+<div style="background:#E8F0FE;border:1.5px solid #C3D3FB;border-radius:10px;padding:14px 18px;margin-bottom:20px;color:#1A56DB;font-size:.875rem;">
+  <i class="fas fa-info-circle" style="margin-right:8px;"></i>
+  No weightage configured for this subject/section. Ask your institution admin to set it at <strong>Institution → Internal Weightage</strong>.
+</div>
+{% else %}
+
+<!-- Weightage Info -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-body" style="padding:14px 20px;">
+    <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);letter-spacing:.05em;margin-bottom:10px;">WEIGHTAGE CONFIG — {{ subject.name }}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <span style="background:#E8F0FE;color:#1A56DB;padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Exam {{ weightage.exam_weight }}%</span>
+      <span style="background:#F3E8FF;color:#6B21A8;padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Quiz {{ weightage.quiz_weight }}%</span>
+      <span style="background:#E8F8EE;color:var(--success);padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Assignment {{ weightage.assignment_weight }}%</span>
+      <span style="background:#FFF8E1;color:#B7791F;padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Daily {{ weightage.daily_weight }}%</span>
+      <span style="background:#FEE8E8;color:var(--danger);padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Project {{ weightage.project_weight }}%</span>
+      <span style="background:var(--bg);color:var(--text-muted);border:1px solid var(--border);padding:3px 12px;border-radius:20px;font-size:.78rem;font-weight:600;">Total: {{ weightage.total_internal_marks }} marks</span>
+    </div>
+  </div>
+</div>
+
+{% if results %}
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-calculator" style="margin-right:8px;color:var(--accent);"></i>Student Internal Scores</span></div>
+  <div class="card-body" style="padding:0;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Exam</th>
+            <th>Quiz</th>
+            <th>Assignment</th>
+            <th>Daily</th>
+            <th>Project</th>
+            <th style="background:var(--primary);color:#fff;">Internal Score</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for item in results %}
+        {% with c=item.calc %}
+        <tr>
+          <td>
+            <div style="font-weight:600;font-size:.875rem;">{{ item.student.name }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);">{{ item.student.student_id }}</div>
+          </td>
+          <td style="font-size:.85rem;">{% with v=c.categories.exam %}{% if v is not None %}<span style="color:{% if v >= 75 %}var(--success){% elif v >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ v }}%</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}{% endwith %}</td>
+          <td style="font-size:.85rem;">{% with v=c.categories.quiz %}{% if v is not None %}<span style="color:{% if v >= 75 %}var(--success){% elif v >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ v }}%</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}{% endwith %}</td>
+          <td style="font-size:.85rem;">{% with v=c.categories.assignment %}{% if v is not None %}<span style="color:{% if v >= 75 %}var(--success){% elif v >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ v }}%</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}{% endwith %}</td>
+          <td style="font-size:.85rem;">{% with v=c.categories.daily %}{% if v is not None %}<span style="color:{% if v >= 75 %}var(--success){% elif v >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ v }}%</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}{% endwith %}</td>
+          <td style="font-size:.85rem;">{% with v=c.categories.project %}{% if v is not None %}<span style="color:{% if v >= 75 %}var(--success){% elif v >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ v }}%</span>{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}{% endwith %}</td>
+          <td style="background:#F7F8FF;">
+            {% if c.final is not None %}
+            <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;color:{% if c.final >= c.total_internal_marks|floatformat:0|add:0 %}var(--success){% elif c.final >= 50 %}var(--warning){% else %}var(--danger){% endif %};">
+              {{ c.final }}<span style="font-size:.75rem;font-weight:400;color:var(--text-muted);">/{{ c.total_internal_marks }}</span>
+            </span>
+            {% else %}<span style="color:var(--text-muted);">No data</span>{% endif %}
+          </td>
+        </tr>
+        {% endwith %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="card"><div class="empty-state" style="padding:60px;"><i class="fas fa-calculator"></i><p>No students in this section yet.</p></div></div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

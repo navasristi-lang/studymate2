@@ -1,0 +1,29 @@
+{% extends "student/base_student.html" %}
+{% block title %}Announcements – STUDYMATE{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block page_subtitle %}Notices from your institution and teachers{% endblock %}
+
+{% block content %}
+{% if announcements %}
+{% for ann in announcements %}
+<div class="card" style="margin-bottom:14px;{% if ann.is_pinned %}border-left:4px solid var(--accent);{% endif %}">
+  <div class="card-body" style="padding:16px 20px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        {% if ann.is_pinned %}<span style="font-size:.7rem;background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;padding:2px 8px;border-radius:10px;font-weight:600;">📌 PINNED</span>{% endif %}
+        <span style="font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:600;background:#E8F0FE;color:#1A56DB;">
+          {% if ann.created_by.user_type == 'institution' %}🏫 Institution{% else %}👨‍🏫 {{ ann.created_by.faculty.name|default:"Faculty" }}{% endif %}
+        </span>
+        {% if ann.section %}<span style="font-size:.7rem;background:var(--bg);color:var(--text-muted);border:1px solid var(--border);padding:2px 8px;border-radius:10px;">{{ ann.section.get_display_name }}</span>{% endif %}
+      </div>
+      <span style="font-size:.72rem;color:var(--text-muted);white-space:nowrap;">{{ ann.created_at|date:"M d, Y" }}</span>
+    </div>
+    <h4 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:6px;">{{ ann.title }}</h4>
+    <p style="font-size:.875rem;color:var(--text-muted);white-space:pre-line;line-height:1.6;">{{ ann.body }}</p>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card"><div class="empty-state" style="padding:80px;"><i class="fas fa-bullhorn"></i><p>No announcements yet.<br><span style="font-size:.8rem;">Notices from your institution and teachers will appear here.</span></p></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Sections – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item active"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Sections{% endblock %}
+{% block page_subtitle %}Create and manage class sections{% endblock %}
+
+{% block content %}
+
+<!-- Add Section Form -->
+<div class="card" style="margin-bottom:24px;">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-plus-circle" style="color:var(--accent);margin-right:8px;"></i>Create New Section</span>
+  </div>
+  <div class="card-body">
+    <form method="post" action="{% url 'institution:add_section' %}" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:14px;align-items:end;">
+      {% csrf_token %}
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Branch</label>
+        <select name="branch_id" class="form-control" required>
+          <option value="">— Select Branch —</option>
+          {% for b in branches %}<option value="{{ b.id }}">{{ b.stream.name }} → {{ b.name }} ({{ b.code }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Year</label>
+        <select name="year" class="form-control" required>
+          <option value="">— Year —</option>
+          <option value="1">Year 1</option>
+          <option value="2">Year 2</option>
+          <option value="3">Year 3</option>
+          <option value="4">Year 4</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Semester</label>
+        <select name="semester" class="form-control" required>
+          <option value="">— Semester —</option>
+          {% for i in "12345678" %}<option value="{{ i }}">Semester {{ i }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Section Name</label>
+        <input type="text" name="name" class="form-control" placeholder="e.g. A" maxlength="10" required style="text-transform:uppercase;">
+      </div>
+      <button type="submit" class="btn btn-accent" style="padding:11px 20px;"><i class="fas fa-plus"></i> Create</button>
+    </form>
+  </div>
+</div>
+
+<!-- Sections List -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-layer-group" style="color:var(--primary);margin-right:8px;"></i>All Sections</span>
+    <span style="font-size:.8rem;color:var(--text-muted);">{{ sections|length }} section{{ sections|length|pluralize }}</span>
+  </div>
+  <div class="card-body">
+    {% if sections %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+      {% for section in sections %}
+      <div style="border:1px solid var(--border);border-radius:12px;padding:18px;background:var(--bg);position:relative;">
+
+        <!-- Delete button top-right -->
+        <form method="post" action="{% url 'institution:delete_section' section.id %}" onsubmit="return confirm('Delete section {{ section.branch.code }}-Y{{ section.year }}S{{ section.semester }}-{{ section.name }}? Students will be unassigned but not deleted.')" style="position:absolute;top:12px;right:12px;">
+          {% csrf_token %}
+          <button type="submit" style="background:#FEE2E2;color:#DC2626;border:1px solid #FECACA;padding:4px 8px;border-radius:6px;font-size:.7rem;cursor:pointer;" title="Delete section">
+            <i class="fas fa-trash"></i>
+          </button>
+        </form>
+
+        <a href="{% url 'institution:section_detail' section.id %}" style="text-decoration:none;display:block;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;padding-right:32px;">
+            <div>
+              <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--primary);">
+                {{ section.branch.code }}-Y{{ section.year }}S{{ section.semester }}-{{ section.name }}
+              </div>
+              <div style="font-size:.78rem;color:var(--text-muted);margin-top:2px;">{{ section.branch.name }} · {{ section.branch.stream.name }}</div>
+            </div>
+            <span style="background:#EFF0FF;color:var(--primary);padding:4px 10px;border-radius:20px;font-size:.72rem;font-weight:600;">Sec {{ section.name }}</span>
+          </div>
+          <div style="display:flex;gap:16px;font-size:.8rem;">
+            <div style="display:flex;align-items:center;gap:5px;color:var(--text-muted);">
+              <i class="fas fa-user-graduate" style="color:var(--primary);"></i>
+              <span><strong style="color:var(--text);">{{ section.students.count }}</strong> students</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;color:var(--text-muted);">
+              <i class="fas fa-chalkboard-teacher" style="color:#9B59B6;"></i>
+              <span><strong style="color:var(--text);">{{ section.faculty.count }}</strong> faculty</span>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:.75rem;color:var(--text-muted);">
+            Year {{ section.year }} &bull; Semester {{ section.semester }}
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <i class="fas fa-layer-group"></i>
+      <p>No sections created yet. Use the form above to create your first section.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

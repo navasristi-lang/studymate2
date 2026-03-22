@@ -1,0 +1,145 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}My Leave Requests – STUDYMATE{% endblock %}
+{% block nav_my_leave %}active{% endblock %}
+{% block page_title %}My Leave Requests{% endblock %}
+{% block page_subtitle %}Apply for leave — institution will approve or reject{% endblock %}
+
+{% block content %}
+
+<div class="grid-2" style="align-items:start;gap:20px;">
+
+  <!-- Apply for Leave Form -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-calendar-plus" style="color:var(--accent);margin-right:8px;"></i>Apply for Leave</span>
+    </div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label class="form-label">Leave Type *</label>
+          <select name="leave_type" class="form-control" required>
+            {% for val, label in leave_types %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-group">
+            <label class="form-label">From Date *</label>
+            <input type="date" name="from_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">To Date *</label>
+            <input type="date" name="to_date" class="form-control" required>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Reason *</label>
+          <textarea name="reason" class="form-control" rows="4"
+            placeholder="Explain the reason for your leave..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-accent" style="width:100%;">
+          <i class="fas fa-paper-plane"></i> Submit Leave Request
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Summary -->
+  <div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+      <div class="card" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;font-weight:800;color:#F59E0B;">{{ my_leaves|length }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px;">Total Requests</div>
+      </div>
+      <div class="card" style="text-align:center;padding:16px;">
+        <div style="font-size:1.6rem;font-weight:800;color:#EF4444;">{{ pending_count }}</div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px;">⏳ Pending</div>
+      </div>
+    </div>
+
+    <!-- Info Card -->
+    <div style="background:linear-gradient(135deg,#F0FDF4,#DCFCE7);border:1.5px solid #86EFAC;border-radius:12px;padding:16px;">
+      <div style="font-weight:700;color:#166534;font-size:.875rem;margin-bottom:8px;">
+        <i class="fas fa-info-circle" style="margin-right:6px;"></i>How it works
+      </div>
+      <ul style="font-size:.8rem;color:#15803D;line-height:1.8;margin:0;padding-left:16px;">
+        <li>Submit your leave request with reason</li>
+        <li>Institution reviews and approves or rejects</li>
+        <li>You get notified of the final decision</li>
+        <li>Approved leaves are recorded in your profile</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- My Leave History -->
+<div class="card" style="margin-top:20px;">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-history" style="margin-right:8px;"></i>My Leave History</span>
+  </div>
+  <div class="card-body">
+    {% if my_leaves %}
+    <div style="display:flex;flex-direction:column;gap:12px;">
+    {% for leave in my_leaves %}
+    <div style="border:1px solid var(--border);border-left:4px solid
+      {% if leave.status == 'pending' %}#F59E0B
+      {% elif leave.status == 'approved' %}#22C55E
+      {% else %}#EF4444{% endif %};
+      border-radius:10px;padding:16px 20px;">
+
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+        <div>
+          <div style="font-weight:700;font-size:.9rem;">{{ leave.get_leave_type_display }}</div>
+          <div style="font-size:.78rem;color:var(--text-muted);margin-top:2px;">
+            {{ leave.from_date|date:"M d, Y" }} → {{ leave.to_date|date:"M d, Y" }}
+            · <strong>{{ leave.get_days }} day{{ leave.get_days|pluralize }}</strong>
+          </div>
+        </div>
+        <span style="padding:4px 14px;border-radius:20px;font-size:.75rem;font-weight:700;
+          {% if leave.status == 'pending' %}background:#FEF3C7;color:#92400E;
+          {% elif leave.status == 'approved' %}background:#D1FAE5;color:#065F46;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          {% if leave.status == 'pending' %}⏳ Pending
+          {% elif leave.status == 'approved' %}✅ Approved
+          {% else %}❌ Rejected{% endif %}
+        </span>
+      </div>
+
+      <div style="margin-top:10px;font-size:.83rem;color:var(--text-muted);">
+        <strong style="color:var(--text);">Reason:</strong> {{ leave.reason }}
+      </div>
+
+      {% if leave.review_note %}
+      <div style="margin-top:8px;padding:8px 12px;border-radius:8px;font-size:.8rem;
+        {% if leave.status == 'approved' %}background:#D1FAE5;color:#065F46;
+        {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+        <i class="fas fa-university" style="margin-right:5px;"></i>
+        <strong>Institution note:</strong> {{ leave.review_note }}
+      </div>
+      {% endif %}
+
+      <div style="margin-top:8px;font-size:.72rem;color:var(--text-muted);">
+        Applied {{ leave.created_at|timesince }} ago
+        {% if leave.reviewed_at %}· Reviewed {{ leave.reviewed_at|date:"M d, Y" }}{% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:60px;">
+      <i class="fas fa-calendar-times"></i>
+      <p>You haven't applied for any leave yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

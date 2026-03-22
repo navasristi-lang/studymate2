@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Internal Weightage – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item active"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Internal Marks Weightage{% endblock %}
+{% block page_subtitle %}Define category weightages for internal mark calculation{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;gap:24px;">
+
+  <!-- Set Weightage Form -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-sliders-h" style="color:var(--accent);margin-right:8px;"></i>Set Weightage</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+        <div class="form-group">
+          <label class="form-label">Section *</label>
+          <select name="section_id" class="form-control" required>
+            <option value="">— Select Section —</option>
+            {% for sec in sections %}<option value="{{ sec.id }}">{{ sec.get_display_name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject *</label>
+          <select name="subject_id" class="form-control" required>
+            <option value="">— Select Subject —</option>
+            {% for sub in subjects %}<option value="{{ sub.id }}">{{ sub.name }} ({{ sub.branch.name }})</option>{% endfor %}
+          </select>
+        </div>
+        <div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:16px;">
+          <div style="font-size:.78rem;font-weight:700;color:var(--text-muted);margin-bottom:10px;letter-spacing:.05em;">CATEGORY WEIGHTS (must total 100%)</div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Exam %</label><input type="number" name="exam_weight" class="form-control weight-input" value="40" min="0" max="100" step="5" oninput="updateTotal()"></div>
+            <div class="form-group"><label class="form-label">Quiz %</label><input type="number" name="quiz_weight" class="form-control weight-input" value="20" min="0" max="100" step="5" oninput="updateTotal()"></div>
+            <div class="form-group"><label class="form-label">Assignment %</label><input type="number" name="assignment_weight" class="form-control weight-input" value="20" min="0" max="100" step="5" oninput="updateTotal()"></div>
+            <div class="form-group"><label class="form-label">Daily Performance %</label><input type="number" name="daily_weight" class="form-control weight-input" value="10" min="0" max="100" step="5" oninput="updateTotal()"></div>
+            <div class="form-group"><label class="form-label">Project %</label><input type="number" name="project_weight" class="form-control weight-input" value="10" min="0" max="100" step="5" oninput="updateTotal()"></div>
+            <div class="form-group"><label class="form-label">Total Internal Marks</label><input type="number" name="total_internal_marks" class="form-control" value="100" min="1"></div>
+          </div>
+          <div id="total-display" style="font-size:.85rem;font-weight:700;padding:8px 12px;border-radius:8px;background:#E8F8EE;color:var(--success);">Total: 100%  ✓</div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-save"></i> Save Weightage</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Existing Weightages -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-list" style="margin-right:8px;color:var(--accent);"></i>Configured Weightages</span></div>
+    <div class="card-body" style="padding:0;">
+      {% if weightages %}
+      {% for w in weightages %}
+      <div style="padding:14px 18px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+          <div>
+            <div style="font-weight:700;font-size:.9rem;">{{ w.subject.name }}</div>
+            <div style="font-size:.75rem;color:var(--text-muted);">{{ w.section.get_display_name }}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="background:var(--bg);border:1px solid var(--border);padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600;">{{ w.total_internal_marks }} marks</span>
+            <form method="post" onsubmit="return confirm('Delete this weightage?');">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="w_id" value="{{ w.id }}">
+              <button type="submit" class="btn btn-sm" style="background:#FEE8E8;color:var(--danger);border:1px solid #FBBABA;"><i class="fas fa-trash"></i></button>
+            </form>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span style="background:#E8F0FE;color:#1A56DB;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:600;">Exam {{ w.exam_weight }}%</span>
+          <span style="background:#F3E8FF;color:#6B21A8;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:600;">Quiz {{ w.quiz_weight }}%</span>
+          <span style="background:#E8F8EE;color:var(--success);padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:600;">Assign {{ w.assignment_weight }}%</span>
+          <span style="background:#FFF8E1;color:#B7791F;padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:600;">Daily {{ w.daily_weight }}%</span>
+          <span style="background:#FEE8E8;color:var(--danger);padding:2px 8px;border-radius:10px;font-size:.72rem;font-weight:600;">Project {{ w.project_weight }}%</span>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:50px;"><i class="fas fa-calculator"></i><p>No weightages configured yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+</div>
+
+<script>
+function updateTotal() {
+  const inputs = document.querySelectorAll('.weight-input');
+  let total = 0;
+  inputs.forEach(i => total += parseFloat(i.value) || 0);
+  const el = document.getElementById('total-display');
+  if (total === 100) {
+    el.style.background = '#E8F8EE'; el.style.color = 'var(--success)';
+    el.textContent = `Total: ${total}%  ✓`;
+  } else {
+    el.style.background = '#FEE8E8'; el.style.color = 'var(--danger)';
+    el.textContent = `Total: ${total}% — must equal 100%`;
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+django>=5.1
+Pillow>=10.2.0
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+python-dotenv==1.0.0
+reportlab>=4.1.0
+pypdf>=4.0.0

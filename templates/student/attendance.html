@@ -1,0 +1,45 @@
+{% extends "student/base_student.html" %}
+{% block title %}Attendance – STUDYMATE{% endblock %}
+{% block nav_attendance %}active{% endblock %}
+{% block page_title %}My Attendance{% endblock %}
+{% block page_subtitle %}{{ student.get_attendance_percent }}% overall attendance{% endblock %}
+
+{% block content %}
+<div class="stats-grid" style="margin-bottom:24px;">
+  {% with pct=student.get_attendance_percent %}
+  <div class="stat-card">
+    <div><div class="val" style="color:{% if pct >= 75 %}var(--success){% else %}var(--danger){% endif %};">{{ pct }}%</div><div class="lbl">Overall</div></div>
+    <div class="icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-percent"></i></div>
+  </div>
+  {% endwith %}
+  <div class="stat-card">
+    <div><div class="val" style="color:var(--success);">{{ attendance|length }}</div><div class="lbl">Total Classes</div></div>
+    <div class="icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-calendar"></i></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-calendar-check" style="margin-right:8px;"></i>Attendance Log</span></div>
+  <div class="card-body">
+    {% if attendance %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th>Subject</th><th>Faculty</th><th>Status</th></tr></thead>
+        <tbody>
+        {% for a in attendance %}
+        <tr>
+          <td style="font-weight:600;">{{ a.date }}</td>
+          <td>{{ a.subject.name }}</td>
+          <td>{{ a.faculty.name }}</td>
+          <td><span class="badge-pill badge-{{ a.status }}">{{ a.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-calendar-times"></i><p>No attendance records yet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

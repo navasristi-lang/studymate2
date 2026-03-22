@@ -1,0 +1,151 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Leave Requests – STUDYMATE{% endblock %}
+{% block nav_leave %}active{% endblock %}
+{% block page_title %}Student Leave Requests{% endblock %}
+{% block page_subtitle %}Review and give your recommendation — institution makes the final call{% endblock %}
+
+{% block content %}
+{% include "teacher/partials/section_selector.html" %}
+
+<!-- Info Banner -->
+<div style="background:linear-gradient(135deg,#EEF2FF,#E0E7FF);border:1.5px solid #A5B4FC;border-radius:12px;padding:14px 20px;margin-bottom:20px;display:flex;align-items:flex-start;gap:12px;">
+  <i class="fas fa-info-circle" style="color:#6366F1;font-size:1.1rem;margin-top:2px;"></i>
+  <div>
+    <div style="font-weight:700;color:#3730A3;font-size:.875rem;">2-Stage Approval Process</div>
+    <div style="font-size:.8rem;color:#4338CA;margin-top:2px;">
+      Your approval/rejection is a <strong>recommendation</strong> to the institution.
+      The institution makes the <strong>final decision</strong> and notifies the student.
+    </div>
+  </div>
+</div>
+
+{% if pending_count > 0 %}
+<div style="background:#FFF8E1;border:1.5px solid #F6AD55;border-radius:10px;padding:12px 18px;margin-bottom:20px;color:#B7791F;font-size:.875rem;display:flex;align-items:center;gap:10px;">
+  <i class="fas fa-clock"></i>
+  <strong>{{ pending_count }} student leave request{{ pending_count|pluralize }}</strong> awaiting your recommendation.
+</div>
+{% endif %}
+
+{% if leaves %}
+{% for leave in leaves %}
+<div class="card" style="margin-bottom:14px;border-left:4px solid
+  {% if leave.teacher_status == 'pending' %}#F59E0B
+  {% elif leave.teacher_status == 'recommended_approve' %}#22C55E
+  {% else %}#EF4444{% endif %};">
+  <div class="card-body" style="padding:16px 20px;">
+
+    <!-- Header -->
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        {% if leave.student.profile_pic %}
+        <img src="{{ leave.student.profile_pic.url }}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+        {% else %}
+        <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#4ECDC4);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;">{{ leave.student.name|first }}</div>
+        {% endif %}
+        <div>
+          <div style="font-weight:700;font-size:.9rem;">{{ leave.student.name }}</div>
+          <div style="font-size:.75rem;color:var(--text-muted);">{{ leave.student.student_id }} · Attendance: {{ leave.student.get_attendance_percent }}%</div>
+        </div>
+      </div>
+
+      <!-- Status badges -->
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;">
+        <!-- Teacher recommendation badge -->
+        <span style="padding:4px 12px;border-radius:20px;font-size:.72rem;font-weight:700;
+          {% if leave.teacher_status == 'pending' %}background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;
+          {% elif leave.teacher_status == 'recommended_approve' %}background:#E8F8EE;color:#22C55E;border:1px solid #22C55E;
+          {% else %}background:#FEE8E8;color:#EF4444;border:1px solid #FCA5A5;{% endif %}">
+          {% if leave.teacher_status == 'pending' %}⏳ Awaiting Your Review
+          {% elif leave.teacher_status == 'recommended_approve' %}✅ You Recommended Approve
+          {% else %}❌ You Recommended Reject{% endif %}
+        </span>
+        <!-- Final status badge -->
+        <span style="padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:600;
+          {% if leave.status == 'pending' %}background:#F3F4F6;color:#6B7280;
+          {% elif leave.status == 'approved' %}background:#D1FAE5;color:#065F46;
+          {% else %}background:#FEE2E2;color:#991B1B;{% endif %}">
+          Institution: {{ leave.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    <!-- Details grid -->
+    <div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;">
+      <div style="background:var(--bg);padding:10px;border-radius:8px;">
+        <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Type</div>
+        <div style="font-weight:600;font-size:.85rem;margin-top:2px;">{{ leave.get_leave_type_display }}</div>
+      </div>
+      <div style="background:var(--bg);padding:10px;border-radius:8px;">
+        <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">From</div>
+        <div style="font-weight:600;font-size:.85rem;margin-top:2px;">{{ leave.from_date|date:"M d, Y" }}</div>
+      </div>
+      <div style="background:var(--bg);padding:10px;border-radius:8px;">
+        <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">To</div>
+        <div style="font-weight:600;font-size:.85rem;margin-top:2px;">{{ leave.to_date|date:"M d, Y" }}</div>
+      </div>
+      <div style="background:var(--bg);padding:10px;border-radius:8px;">
+        <div style="font-size:.68rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Days</div>
+        <div style="font-weight:700;font-size:.95rem;margin-top:2px;color:var(--primary);">{{ leave.get_days }}</div>
+      </div>
+    </div>
+
+    <!-- Reason -->
+    <div style="margin-top:12px;background:var(--bg);padding:10px 14px;border-radius:8px;font-size:.85rem;color:var(--text-muted);">
+      <strong style="color:var(--text);">Reason:</strong> {{ leave.reason }}
+    </div>
+
+    <!-- Institution's final note (if decided) -->
+    {% if leave.review_note %}
+    <div style="margin-top:8px;padding:8px 12px;background:#EEF2FF;border-radius:8px;font-size:.8rem;color:#3730A3;">
+      <i class="fas fa-university" style="margin-right:5px;"></i>
+      <strong>Institution note:</strong> {{ leave.review_note }}
+    </div>
+    {% endif %}
+
+    <!-- Teacher recommendation action -->
+    {% if leave.teacher_status == 'pending' and leave.status == 'pending' %}
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <input type="text" id="note-{{ leave.id }}" placeholder="Optional note (visible to institution)..." class="form-control" style="font-size:.82rem;">
+      </div>
+      <form method="post" style="display:flex;gap:8px;">
+        {% csrf_token %}
+        <input type="hidden" name="leave_id" value="{{ leave.id }}">
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+        <input type="hidden" name="teacher_note" id="note-val-{{ leave.id }}" value="">
+        <button type="submit" name="action" value="recommend_approve" class="btn btn-success btn-sm"
+          onclick="document.getElementById('note-val-{{ leave.id }}').value=document.getElementById('note-{{ leave.id }}').value;"
+          title="Recommend Approval to Institution">
+          <i class="fas fa-thumbs-up"></i> Recommend Approve
+        </button>
+        <button type="submit" name="action" value="recommend_reject"
+          style="background:#FEE8E8;color:#EF4444;border:1px solid #FCA5A5;border-radius:8px;padding:6px 14px;cursor:pointer;font-size:.82rem;font-weight:600;"
+          onclick="document.getElementById('note-val-{{ leave.id }}').value=document.getElementById('note-{{ leave.id }}').value;"
+          title="Recommend Rejection to Institution">
+          <i class="fas fa-thumbs-down"></i> Recommend Reject
+        </button>
+      </form>
+    </div>
+    <div style="margin-top:6px;font-size:.72rem;color:#6B7280;"><i class="fas fa-info-circle" style="margin-right:3px;"></i>This is your recommendation only. Institution will make the final call.</div>
+
+    {% elif leave.teacher_status != 'pending' %}
+    <div style="margin-top:10px;font-size:.78rem;color:var(--text-muted);">
+      <i class="fas fa-check-circle" style="margin-right:4px;color:#22C55E;"></i>
+      Recommendation submitted{% if leave.teacher_reviewed_at %} on {{ leave.teacher_reviewed_at|date:"M d, Y" }}{% endif %}
+      {% if leave.teacher_note %} · Note: <em>{{ leave.teacher_note }}</em>{% endif %}
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endfor %}
+
+{% else %}
+<div class="card">
+  <div class="empty-state" style="padding:80px;">
+    <i class="fas fa-calendar-minus"></i>
+    <p>No leave requests{% if selected_section %} for this section{% endif %}.</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

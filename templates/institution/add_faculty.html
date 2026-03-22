@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Add Faculty – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:bulk_add_students' %}" class="nav-item"><i class="fas fa-users"></i> Bulk Add Students</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item active"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:bulk_add_faculty' %}" class="nav-item"><i class="fas fa-users"></i> Bulk Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Add Faculty Member{% endblock %}
+{% block page_subtitle %}Faculty ID will be generated upon submission{% endblock %}
+
+{% block content %}
+<div style="max-width:680px;margin:0 auto;">
+<div class="card">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-chalkboard-teacher" style="color:#9B59B6;margin-right:8px;"></i>Faculty Registration</span>
+    <a href="{% url 'institution:bulk_add_faculty' %}" class="btn btn-primary btn-sm" style="background:#9B59B6;border-color:#9B59B6;"><i class="fas fa-users"></i> Bulk Add (up to 8)</a>
+    <a href="{% url 'institution:faculty_list' %}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a>
+  </div>
+  <div class="card-body">
+    <div style="background:#F3E8FF;border:1px solid #DDB3FF;border-radius:10px;padding:14px 18px;margin-bottom:24px;font-size:.82rem;color:#6B21A8;">
+      <i class="fas fa-magic"></i>
+      <strong>Auto ID Generation:</strong> Faculty ID format — YY + STREAM + SUBJECT + SERIAL (e.g. <code>26FMAA01</code>). Default password: <strong>12345678</strong>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" id="addFacultyForm" novalidate>
+      {% csrf_token %}
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Full Name *</label>
+          <input type="text" name="name" id="facultyName" class="form-control"
+                 placeholder="Faculty's full name" required minlength="2">
+          <div class="field-error" id="nameError"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Year of Joining *</label>
+          <input type="number" name="year" class="form-control" value="{{ current_year }}"
+                 min="2000" max="2099" required>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="text" name="email" id="facultyEmail" class="form-control"
+                 placeholder="faculty@institution.edu" autocomplete="off">
+          <div class="field-error" id="emailError"></div>
+          <div class="field-ok"    id="emailOk"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="text" name="phone" id="facultyPhone" class="form-control"
+                 placeholder="10-digit mobile number" maxlength="10" autocomplete="off">
+          <div class="field-error" id="phoneError"></div>
+          <div class="field-ok"    id="phoneOk"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Stream *</label>
+          <select name="stream_id" class="form-control" required>
+            <option value="">— Select Stream —</option>
+            {% for stream in streams %}
+            <option value="{{ stream.id }}">{{ stream.name }} ({{ stream.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Subject *</label>
+          <select name="subject_id" class="form-control" required>
+            <option value="">— Select Subject —</option>
+            {% for subject in subjects %}
+            <option value="{{ subject.id }}">{{ subject.name }} ({{ subject.code }}) – {{ subject.branch.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Profile Picture (Optional)</label>
+        <input type="file" name="profile_pic" class="form-control" accept="image/*">
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:8px;">
+        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn"
+                style="background:#9B59B6;">
+          <i class="fas fa-chalkboard-teacher"></i> Add Faculty & Generate ID
+        </button>
+        <a href="{% url 'institution:faculty_list' %}" class="btn btn-outline btn-lg">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+
+<style>
+.field-error {
+  display: none;
+  color: #EF4444;
+  font-size: .78rem;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.field-ok {
+  display: none;
+  color: #22C55E;
+  font-size: .78rem;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.form-control.is-invalid { border-color: #EF4444 !important; }
+.form-control.is-valid   { border-color: #22C55E !important; }
+</style>
+
+<script>
+const EMAIL_RE = /^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9\-]+(\.[a-zA-Z0-9\-]+)*\.(?!(com|net|org|edu|gov|mil)[a-zA-Z])[a-zA-Z]{2,6}$/;
+const PHONE_RE = /^[6-9]\d{9}$/;
+
+function showError(inputEl, errorEl, okEl, msg) {
+  inputEl.classList.add('is-invalid');
+  inputEl.classList.remove('is-valid');
+  errorEl.textContent = msg;
+  errorEl.style.display = 'block';
+  if (okEl) okEl.style.display = 'none';
+}
+
+function showOk(inputEl, errorEl, okEl, msg) {
+  inputEl.classList.remove('is-invalid');
+  inputEl.classList.add('is-valid');
+  errorEl.style.display = 'none';
+  if (okEl) { okEl.textContent = msg; okEl.style.display = 'block'; }
+}
+
+function clearState(inputEl, errorEl, okEl) {
+  inputEl.classList.remove('is-invalid', 'is-valid');
+  errorEl.style.display = 'none';
+  if (okEl) okEl.style.display = 'none';
+}
+
+// ── Email ─────────────────────────────────────────────────────────────────────
+const emailInput = document.getElementById('facultyEmail');
+const emailError = document.getElementById('emailError');
+const emailOk    = document.getElementById('emailOk');
+
+emailInput.addEventListener('input', function () {
+  const val = this.value.trim();
+  if (!val) { clearState(this, emailError, emailOk); return; }
+  if (!EMAIL_RE.test(val)) {
+    showError(this, emailError, emailOk, '⚠ Enter a valid email (e.g. name@example.com)');
+  } else {
+    showOk(this, emailError, emailOk, '✓ Valid email');
+  }
+});
+
+emailInput.addEventListener('blur', function () {
+  const val = this.value.trim();
+  if (val && !EMAIL_RE.test(val))
+    showError(this, emailError, emailOk, '⚠ Enter a valid email address.');
+});
+
+// ── Phone ─────────────────────────────────────────────────────────────────────
+const phoneInput = document.getElementById('facultyPhone');
+const phoneError = document.getElementById('phoneError');
+const phoneOk    = document.getElementById('phoneOk');
+
+phoneInput.addEventListener('input', function () {
+  this.value = this.value.replace(/\D/g, '');   // digits only
+  const val = this.value;
+  if (!val) { clearState(this, phoneError, phoneOk); return; }
+  if (val.length < 10) {
+    showError(this, phoneError, phoneOk,
+      `⚠ ${10 - val.length} more digit${10 - val.length > 1 ? 's' : ''} needed`);
+  } else if (!PHONE_RE.test(val)) {
+    showError(this, phoneError, phoneOk,
+      '⚠ Must be a 10-digit number starting with 6, 7, 8, or 9');
+  } else {
+    showOk(this, phoneError, phoneOk, '✓ Valid mobile number');
+  }
+});
+
+// ── Form submit guard ────────────────────────────────────────────────────────
+document.getElementById('addFacultyForm').addEventListener('submit', function (e) {
+  let valid = true;
+
+  // Name
+  const nameVal = document.getElementById('facultyName').value.trim();
+  const nameErr = document.getElementById('nameError');
+  if (nameVal.length < 2) {
+    nameErr.textContent = '⚠ Please enter the faculty member\'s full name.';
+    nameErr.style.display = 'block';
+    valid = false;
+  } else {
+    nameErr.style.display = 'none';
+  }
+
+  // Email (optional but must be valid if filled)
+  const emailVal = emailInput.value.trim();
+  if (emailVal && !EMAIL_RE.test(emailVal)) {
+    showError(emailInput, emailError, emailOk, '⚠ Enter a valid email address before submitting.');
+    valid = false;
+  }
+
+  // Phone (optional but must be valid if filled)
+  const phoneVal = phoneInput.value.trim();
+  if (phoneVal && !PHONE_RE.test(phoneVal)) {
+    showError(phoneInput, phoneError, phoneOk, '⚠ Enter a valid 10-digit mobile number before submitting.');
+    valid = false;
+  }
+
+  if (!valid) {
+    e.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+});
+</script>
+{% endblock %}

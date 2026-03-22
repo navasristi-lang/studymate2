@@ -1,0 +1,117 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Announcements – STUDYMATE{% endblock %}
+{% block nav_announcements %}active{% endblock %}
+{% block page_title %}Announcements{% endblock %}
+{% block page_subtitle %}
+  {% if selected_section %}
+    Posting to {{ selected_section.get_display_name }}
+  {% else %}
+    Post notices and view institution announcements
+  {% endif %}
+{% endblock %}
+
+{% block content %}
+
+{% include "teacher/partials/section_selector.html" %}
+
+<div class="grid-2" style="align-items:start;gap:24px;">
+
+  <!-- Post Form -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">
+        <i class="fas fa-plus" style="color:var(--accent);margin-right:8px;"></i>Post Announcement
+      </span>
+      {% if selected_section %}
+      <span style="font-size:.75rem;background:var(--primary);color:#fff;padding:3px 10px;border-radius:20px;font-weight:600;">
+        <i class="fas fa-layer-group" style="margin-right:4px;"></i>{{ selected_section.get_display_name }}
+      </span>
+      {% endif %}
+    </div>
+    <div class="card-body">
+
+      {% if selected_section %}
+      <div style="background:linear-gradient(135deg,#EFF6FF,#DBEAFE);border:1px solid #93C5FD;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <i class="fas fa-info-circle" style="color:#2563EB;font-size:1rem;flex-shrink:0;"></i>
+        <div>
+          <div style="font-size:.8rem;font-weight:700;color:#1D4ED8;">Posting to {{ selected_section.get_display_name }}</div>
+          <div style="font-size:.73rem;color:#3B82F6;margin-top:1px;">Only students in this section will be notified. Switch sections above to change target.</div>
+        </div>
+      </div>
+      {% else %}
+      <div style="background:#FFF9EC;border:1px solid #FCD34D;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:10px;">
+        <i class="fas fa-exclamation-circle" style="color:#D97706;font-size:1rem;flex-shrink:0;"></i>
+        <div style="font-size:.78rem;color:#92400E;">
+          <strong>No section selected.</strong> This announcement will go to all your sections.
+          {% if all_sections.count > 1 %}Use the section tabs above to target a specific section.{% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      <form method="post">
+        {% csrf_token %}
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+
+        <div class="form-group">
+          <label class="form-label">Title *</label>
+          <input type="text" name="title" class="form-control" placeholder="e.g. Quiz postponed to Monday" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Message *</label>
+          <textarea name="body" class="form-control" rows="5" placeholder="Write your notice here..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">
+          <i class="fas fa-paper-plane"></i>
+          Post{% if selected_section %} to {{ selected_section.get_display_name }}{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Feed -->
+  <div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <span style="font-size:.8rem;font-weight:700;color:var(--text-muted);letter-spacing:.04em;">
+        <i class="fas fa-bullhorn" style="margin-right:6px;color:var(--accent);"></i>
+        {% if selected_section %}ANNOUNCEMENTS · {{ selected_section.get_display_name }}{% else %}ALL ANNOUNCEMENTS{% endif %}
+      </span>
+      <span style="font-size:.75rem;color:var(--text-muted);">{{ announcements.count }} total</span>
+    </div>
+
+    {% if announcements %}
+    {% for ann in announcements %}
+    <div class="card" style="margin-bottom:12px;{% if ann.is_pinned %}border-left:4px solid var(--accent);{% endif %}">
+      <div class="card-body" style="padding:14px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            {% if ann.is_pinned %}<span style="font-size:.7rem;background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;padding:2px 8px;border-radius:10px;font-weight:600;">📌 PINNED</span>{% endif %}
+            <span style="font-size:.7rem;padding:2px 8px;border-radius:10px;font-weight:600;
+              {% if ann.created_by == request.user %}background:#E8F8EE;color:var(--success);{% else %}background:#E8F0FE;color:#1A56DB;{% endif %}">
+              {% if ann.created_by == request.user %}You{% else %}Institution{% endif %}
+            </span>
+            {% if ann.section %}
+            <span style="font-size:.7rem;background:#F0FDF4;color:#166534;border:1px solid #BBF7D0;padding:2px 8px;border-radius:10px;font-weight:600;">
+              <i class="fas fa-layer-group" style="margin-right:3px;"></i>{{ ann.section.get_display_name }}
+            </span>
+            {% elif ann.target == 'students' %}
+            <span style="font-size:.7rem;background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE;padding:2px 8px;border-radius:10px;font-weight:600;">All Sections</span>
+            {% endif %}
+          </div>
+          <span style="font-size:.72rem;color:var(--text-muted);white-space:nowrap;">{{ ann.created_at|date:"M d, H:i" }}</span>
+        </div>
+        <div style="font-weight:700;font-size:.9rem;margin-bottom:4px;">{{ ann.title }}</div>
+        <div style="font-size:.82rem;color:var(--text-muted);white-space:pre-line;">{{ ann.body }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card"><div class="empty-state" style="padding:60px;">
+      <i class="fas fa-bullhorn"></i>
+      <p>No announcements{% if selected_section %} for {{ selected_section.get_display_name }}{% endif %} yet.</p>
+    </div></div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

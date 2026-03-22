@@ -1,0 +1,98 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Attendance Analytics – STUDYMATE{% endblock %}
+{% block nav_att_analytics %}active{% endblock %}
+{% block page_title %}Attendance Analytics{% endblock %}
+{% block page_subtitle %}30-day trend and student breakdown for {{ subject.name|default:"your subject" }}{% endblock %}
+
+{% block content %}
+{% include "teacher/partials/section_selector.html" %}
+
+<!-- Summary Cards -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:24px;">
+  <div class="card" style="border-top:3px solid var(--success);">
+    <div class="card-body" style="padding:16px;text-align:center;">
+      <div style="font-size:1.8rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--success);">{{ above_90|length }}</div>
+      <div style="font-size:.75rem;color:var(--text-muted);">≥90% Attendance</div>
+    </div>
+  </div>
+  <div class="card" style="border-top:3px solid var(--warning);">
+    <div class="card-body" style="padding:16px;text-align:center;">
+      <div style="font-size:1.8rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--warning);">{{ below_75|length }}</div>
+      <div style="font-size:.75rem;color:var(--text-muted);">&lt;75% At Risk</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body" style="padding:16px;text-align:center;">
+      <div style="font-size:1.8rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--primary);">{{ student_stats|length }}</div>
+      <div style="font-size:.75rem;color:var(--text-muted);">Students</div>
+    </div>
+  </div>
+</div>
+
+<!-- Trend Chart -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header"><span class="card-title"><i class="fas fa-chart-line" style="color:var(--accent);margin-right:8px;"></i>30-Day Trend</span></div>
+  <div class="card-body"><canvas id="trendChart" height="90"></canvas></div>
+</div>
+
+<div class="grid-2" style="align-items:start;gap:20px;">
+  <!-- Below 75% -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-exclamation-triangle" style="color:var(--warning);margin-right:8px;"></i>Below 75%</span></div>
+    <div class="card-body" style="padding:0;">
+      {% if below_75 %}
+      {% for s in below_75 %}
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border);">
+        <div>
+          <div style="font-weight:600;font-size:.875rem;">{{ s.student.name }}</div>
+          <div style="font-size:.72rem;color:var(--text-muted);">{{ s.student.student_id }}</div>
+        </div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;color:{% if s.pct < 60 %}var(--danger){% else %}var(--warning){% endif %};">{{ s.pct }}%</span>
+      </div>
+      {% endfor %}
+      {% else %}
+      <div class="empty-state" style="padding:40px;"><i class="fas fa-check-circle" style="color:var(--success);"></i><p style="color:var(--success);">All above 75%!</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- All students bar -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-chart-bar" style="margin-right:8px;color:var(--accent);"></i>Student Overview</span></div>
+    <div class="card-body"><canvas id="studentChart" height="200"></canvas></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const success = getComputedStyle(document.documentElement).getPropertyValue('--success').trim() || '#27AE60';
+const danger = getComputedStyle(document.documentElement).getPropertyValue('--danger').trim() || '#E74C3C';
+const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F4A826';
+
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ trend_labels|safe }},
+    datasets: [
+      { label: 'Present', data: {{ trend_present|safe }}, borderColor: success, backgroundColor: success + '20', fill: true, tension: 0.4, pointRadius: 2 },
+      { label: 'Absent', data: {{ trend_absent|safe }}, borderColor: danger, backgroundColor: danger + '20', fill: true, tension: 0.4, pointRadius: 2 },
+    ]
+  },
+  options: { responsive: true, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+});
+
+const studentLabels = [{% for s in student_stats %}"{{ s.student.name|truncatechars:12 }}",{% endfor %}];
+const studentPcts = [{% for s in student_stats %}{{ s.pct }},{% endfor %}];
+const barColors = studentPcts.map(p => p >= 75 ? success + 'CC' : danger + 'CC');
+new Chart(document.getElementById('studentChart'), {
+  type: 'bar',
+  data: { labels: studentLabels, datasets: [{ label: '%', data: studentPcts, backgroundColor: barColors, borderRadius: 4 }] },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: { x: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } }
+  }
+});
+</script>
+{% endblock %}

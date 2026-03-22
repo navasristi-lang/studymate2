@@ -1,0 +1,126 @@
+{% extends "student/base_student.html" %}
+{% block title %}Report Card – STUDYMATE{% endblock %}
+{% block nav_marks %}active{% endblock %}
+{% block page_title %}My Report Card{% endblock %}
+{% block page_subtitle %}{{ student.name }} · {{ student.student_id }}{% endblock %}
+
+{% block content %}
+
+<!-- Action Bar -->
+<div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;flex-wrap:wrap;">
+  <a href="?pdf=1" class="btn btn-primary">
+    <i class="fas fa-file-pdf"></i> Download PDF
+  </a>
+</div>
+
+<!-- Report Card -->
+<div style="max-width:800px;margin:0 auto;">
+
+  <!-- Header -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-body" style="padding:24px;text-align:center;background:linear-gradient(135deg,var(--primary),#2A2E6E);border-radius:var(--radius);">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.6rem;color:#fff;letter-spacing:-0.5px;">STUDYMATE</div>
+      <div style="color:rgba(255,255,255,.7);font-size:.85rem;margin:2px 0 8px;">{{ institution.name }}</div>
+      <div style="display:inline-block;background:var(--accent);color:#fff;font-family:'Syne',sans-serif;font-weight:700;font-size:.9rem;padding:4px 20px;border-radius:20px;">Student Report Card</div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid var(--border);">
+      <div style="padding:12px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Student</div>
+        <div style="font-weight:700;font-size:.9rem;">{{ student.name }}</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">ID</div>
+        <div style="font-weight:700;font-size:.9rem;color:var(--primary);">{{ student.student_id }}</div>
+      </div>
+      <div style="padding:12px 16px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Branch</div>
+        <div style="font-weight:600;font-size:.85rem;">{{ student.branch.name|default:"—" }}</div>
+      </div>
+      <div style="padding:12px 16px;border-bottom:1px solid var(--border);">
+        <div style="font-size:.7rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.05em;">Section</div>
+        <div style="font-weight:600;font-size:.85rem;">{{ student.section.get_display_name|default:"—" }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attendance -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-calendar-check" style="color:var(--accent);margin-right:8px;"></i>Attendance</span></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);">
+      <div style="padding:16px;text-align:center;border-right:1px solid var(--border);">
+        <div style="font-size:1.6rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--primary);">{{ total_att }}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);">Total Classes</div>
+      </div>
+      <div style="padding:16px;text-align:center;border-right:1px solid var(--border);">
+        <div style="font-size:1.6rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--success);">{{ present_att }}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);">Present</div>
+      </div>
+      <div style="padding:16px;text-align:center;border-right:1px solid var(--border);">
+        <div style="font-size:1.6rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--danger);">{{ total_att|add:"-"|add:present_att }}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);">Absent</div>
+      </div>
+      <div style="padding:16px;text-align:center;">
+        <div style="font-size:1.6rem;font-family:'Syne',sans-serif;font-weight:800;color:{% if att_pct >= 75 %}var(--success){% else %}var(--danger){% endif %};">{{ att_pct }}%</div>
+        <div style="font-size:.72rem;color:var(--text-muted);">Attendance</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Academic Performance -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-chart-bar" style="color:var(--accent);margin-right:8px;"></i>Academic Performance</span></div>
+    <div class="card-body" style="padding:0;">
+      {% if subject_summaries %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Avg Score</th><th>Internal Marks</th><th>Grade</th><th>Remarks</th></tr></thead>
+          <tbody>
+          {% for s in subject_summaries %}
+          <tr>
+            <td style="font-weight:600;">{{ s.subject.name }}</td>
+            <td style="font-family:'Syne',sans-serif;font-weight:700;color:{% if s.avg_pct >= 75 %}var(--success){% elif s.avg_pct >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ s.avg_pct }}%</td>
+            <td>{% if s.internal and s.internal.final is not None %}{{ s.internal.final }}/{{ s.internal.total_internal_marks }}{% else %}<span style="color:var(--text-muted);">—</span>{% endif %}</td>
+            <td><span style="font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;{% if s.grade == 'F' %}color:var(--danger);{% elif s.grade == 'O' or s.grade == 'A+' %}color:var(--success);{% else %}color:var(--warning);{% endif %}">{{ s.grade }}</span></td>
+            <td style="font-size:.82rem;color:var(--text-muted);">{{ s.grade_label }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr style="background:var(--bg);">
+              <td style="font-weight:700;">Overall</td>
+              <td style="font-family:'Syne',sans-serif;font-weight:800;color:{% if overall_avg >= 75 %}var(--success){% elif overall_avg >= 50 %}var(--warning){% else %}var(--danger){% endif %};">{{ overall_avg }}%</td>
+              <td>—</td>
+              <td style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;">{{ overall_grade }}</td>
+              <td style="font-weight:600;">{{ overall_grade_label }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state" style="padding:40px;"><i class="fas fa-chart-bar"></i><p>No marks recorded yet.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Rewards -->
+  {% if rewards %}
+  <div class="card" style="margin-bottom:16px;">
+    <div class="card-header"><span class="card-title"><i class="fas fa-trophy" style="color:var(--accent);margin-right:8px;"></i>Rewards & Badges</span></div>
+    <div class="card-body"><div style="display:flex;gap:10px;flex-wrap:wrap;">
+      {% for r in rewards %}
+      <div style="background:linear-gradient(135deg,#FFF8E1,#FFF3CD);border:1px solid #FFD54F;border-radius:10px;padding:10px 14px;text-align:center;min-width:90px;">
+        <div style="font-size:1.4rem;">{{ r.get_badge_type_display|slice:":2" }}</div>
+        <div style="font-size:.68rem;color:#856F20;font-weight:600;">{{ r.get_badge_type_display|slice:"3:" }}</div>
+      </div>
+      {% endfor %}
+    </div></div>
+  </div>
+  {% endif %}
+
+  <!-- Footer -->
+  <div style="text-align:center;padding:16px;font-size:.75rem;color:var(--text-muted);">
+    Generated on {{ generated_date }} · STUDYMATE – {{ institution.name }}
+  </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block portal_name %}Faculty Portal{% endblock %}
+{% block sidebar_name %}{{ faculty.name|truncatechars:22 }}{% endblock %}
+{% block sidebar_role %}{{ faculty.subject.name|default:"Faculty" }}{% endblock %}
+{% block sidebar_avatar %}
+  {% if faculty.profile_pic %}<img src="{{ faculty.profile_pic.url }}" alt="" class="avatar">
+  {% else %}<div class="avatar-placeholder">{{ faculty.name|first }}</div>{% endif %}
+{% endblock %}
+{% block sidebar_nav %}
+<a href="{% url 'teacher:dashboard' %}" class="nav-item {% block nav_dashboard %}{% endblock %}"><i class="fas fa-th-large"></i> Dashboard</a>
+<div class="nav-section-label">Teaching</div>
+<a href="{% url 'teacher:assignments' %}" class="nav-item {% block nav_assignments %}{% endblock %}"><i class="fas fa-file-alt"></i> Assignments</a>
+<a href="{% url 'teacher:quizzes' %}" class="nav-item {% block nav_quizzes %}{% endblock %}"><i class="fas fa-question-circle"></i> Quizzes</a>
+<a href="{% url 'teacher:notes' %}" class="nav-item {% block nav_notes %}{% endblock %}"><i class="fas fa-book-open"></i> Notes</a>
+<a href="{% url 'teacher:doubts' %}" class="nav-item {% block nav_doubts %}{% endblock %}"><i class="fas fa-comments"></i> Doubts</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'teacher:attendance' %}" class="nav-item {% block nav_attendance %}{% endblock %}"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'teacher:marks' %}" class="nav-item {% block nav_marks %}{% endblock %}"><i class="fas fa-star-half-alt"></i> Marks</a>
+<a href="{% url 'teacher:rewards' %}" class="nav-item {% block nav_rewards %}{% endblock %}"><i class="fas fa-trophy"></i> Rewards</a>
+<div class="nav-section-label">Updates</div>
+<a href="{% url 'teacher:announcements' %}" class="nav-item {% block nav_announcements %}{% endblock %}"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'teacher:timetable' %}" class="nav-item {% block nav_timetable %}{% endblock %}"><i class="fas fa-clock"></i> Timetable</a>
+<a href="{% url 'teacher:calendar' %}" class="nav-item {% block nav_calendar %}{% endblock %}"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'teacher:syllabus' %}" class="nav-item {% block nav_syllabus %}{% endblock %}"><i class="fas fa-list-ol"></i> Syllabus</a>
+<a href="{% url 'teacher:leave_requests' %}" class="nav-item {% block nav_leave %}{% endblock %}"><i class="fas fa-calendar-minus"></i> Student Leaves</a>
+<a href="{% url 'teacher:my_leaves' %}" class="nav-item {% block nav_my_leave %}{% endblock %}"><i class="fas fa-calendar-plus"></i> My Leave</a>
+<a href="{% url 'teacher:at_risk' %}" class="nav-item {% block nav_at_risk %}{% endblock %}"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'teacher:internal_marks' %}" class="nav-item {% block nav_internal_marks %}{% endblock %}"><i class="fas fa-calculator"></i> Internal Marks</a>
+<a href="{% url 'teacher:attendance_analytics' %}" class="nav-item {% block nav_att_analytics %}{% endblock %}"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<div class="nav-section-label">Account</div>
+<a href="{% url 'teacher:settings' %}" class="nav-item {% block nav_settings %}{% endblock %}"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'teacher:settings' %}{% endblock %}
+{% block notif_url %}{% url 'student:mark_notifications_read' %}{% endblock %}

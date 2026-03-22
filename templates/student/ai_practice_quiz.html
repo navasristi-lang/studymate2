@@ -1,0 +1,209 @@
+{% extends "student/base_student.html" %}
+{% block title %}AI Practice Quiz – STUDYMATE{% endblock %}
+{% block page_title %}AI Practice Quiz{% endblock %}
+{% block page_subtitle %}Generate instant practice questions from your notes{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;gap:20px;">
+
+  <!-- Generate Panel -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-magic" style="color:var(--accent);margin-right:8px;"></i>Generate Quiz</span>
+    </div>
+    <div class="card-body">
+      <div class="form-group">
+        <label class="form-label">Select Notes *</label>
+        <select id="noteSelect" class="form-control">
+          <option value="">— Choose notes to quiz on —</option>
+          {% for note in notes %}
+          <option value="{{ note.id }}" data-subject="{{ note.subject.name }}">{{ note.title }} ({{ note.subject.name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Number of Questions</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          {% for n in "35810" %}{% endfor %}
+          <label style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 14px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;">
+            <input type="radio" name="numQ" value="3" style="accent-color:var(--primary);"> 3
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 14px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;">
+            <input type="radio" name="numQ" value="5" checked style="accent-color:var(--primary);"> 5
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 14px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;">
+            <input type="radio" name="numQ" value="8" style="accent-color:var(--primary);"> 8
+          </label>
+          <label style="cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px 14px;border:1px solid var(--border);border-radius:8px;font-size:.82rem;">
+            <input type="radio" name="numQ" value="10" style="accent-color:var(--primary);"> 10
+          </label>
+        </div>
+      </div>
+      <button onclick="generateQuiz()" id="generateBtn" class="btn btn-primary" style="width:100%;justify-content:center;">
+        <i class="fas fa-bolt"></i> Generate Quiz
+      </button>
+      {% if not notes %}
+      <div class="empty-state" style="padding:24px;"><i class="fas fa-book-open"></i><p>No notes available yet. Wait for your teacher to upload notes.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Info Panel -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-info-circle" style="color:var(--primary);margin-right:8px;"></i>How it works</span></div>
+    <div class="card-body">
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:32px;height:32px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><span style="color:#fff;font-weight:700;font-size:.8rem;">1</span></div>
+          <div><div style="font-weight:600;font-size:.88rem;">Select your notes</div><div style="font-size:.78rem;color:var(--text-muted);">Choose any notes uploaded by your teacher</div></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:32px;height:32px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><span style="color:#fff;font-weight:700;font-size:.8rem;">2</span></div>
+          <div><div style="font-weight:600;font-size:.88rem;">AI generates questions</div><div style="font-size:.78rem;color:var(--text-muted);">Gemini AI creates MCQ and short-answer questions from the content</div></div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          <div style="width:32px;height:32px;background:#22C55E;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><span style="color:#fff;font-weight:700;font-size:.8rem;">3</span></div>
+          <div><div style="font-weight:600;font-size:.88rem;">Test yourself</div><div style="font-size:.78rem;color:var(--text-muted);">Answer questions and reveal answers to check your understanding</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quiz Display Area -->
+<div id="quizArea" style="margin-top:20px;display:none;">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title" id="quizTitle"><i class="fas fa-question-circle" style="color:var(--accent);margin-right:8px;"></i>Practice Quiz</span>
+      <div style="display:flex;gap:8px;">
+        <span id="quizScore" style="font-size:.82rem;color:var(--text-muted);align-self:center;"></span>
+        <button onclick="generateQuiz()" class="btn btn-outline btn-sm"><i class="fas fa-redo"></i> Regenerate</button>
+      </div>
+    </div>
+    <div class="card-body" id="questionsContainer"></div>
+    <div class="card-body" style="border-top:1px solid var(--border);display:flex;gap:10px;">
+      <button onclick="checkAllAnswers()" class="btn btn-primary"><i class="fas fa-check"></i> Check All Answers</button>
+      <button onclick="resetQuiz()" class="btn btn-outline"><i class="fas fa-redo"></i> Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading -->
+<div id="loadingArea" style="display:none;text-align:center;padding:60px;">
+  <div style="font-size:2.5rem;margin-bottom:16px;">🤖</div>
+  <div style="font-size:1rem;font-weight:600;color:var(--primary);margin-bottom:8px;">Generating your quiz...</div>
+  <div style="font-size:.82rem;color:var(--text-muted);">AI is reading the notes and crafting questions for you</div>
+  <div style="margin-top:20px;display:flex;justify-content:center;gap:6px;">
+    <div style="width:8px;height:8px;background:var(--primary);border-radius:50%;animation:bounce 1.2s infinite;"></div>
+    <div style="width:8px;height:8px;background:var(--accent);border-radius:50%;animation:bounce 1.2s .2s infinite;"></div>
+    <div style="width:8px;height:8px;background:#22C55E;border-radius:50%;animation:bounce 1.2s .4s infinite;"></div>
+  </div>
+</div>
+<style>@keyframes bounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-10px)}}</style>
+
+<script>
+let currentQuestions = [];
+let userAnswers = {};
+
+async function generateQuiz() {
+  const noteId = document.getElementById('noteSelect').value;
+  if (!noteId) { alert('Please select notes first.'); return; }
+  const numQ = document.querySelector('input[name="numQ"]:checked').value;
+
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('loadingArea').style.display = 'block';
+  document.getElementById('generateBtn').disabled = true;
+
+  const form = new FormData();
+  form.append('note_id', noteId);
+  form.append('num_questions', numQ);
+  form.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+  try {
+    const resp = await fetch("{% url 'student:ai_practice_quiz' %}", {method:'POST', body: form});
+    const data = await resp.json();
+    document.getElementById('loadingArea').style.display = 'none';
+    if (data.questions && data.questions.length > 0) {
+      currentQuestions = data.questions;
+      userAnswers = {};
+      renderQuiz(data.note_title);
+    } else {
+      alert('Could not generate quiz. Please try again.');
+    }
+  } catch(e) {
+    document.getElementById('loadingArea').style.display = 'none';
+    alert('Error generating quiz: ' + e.message);
+  }
+  document.getElementById('generateBtn').disabled = false;
+}
+
+function renderQuiz(noteTitle) {
+  document.getElementById('quizTitle').innerHTML = `<i class="fas fa-question-circle" style="color:var(--accent);margin-right:8px;"></i>${noteTitle} — Practice Quiz`;
+  document.getElementById('quizScore').textContent = `${currentQuestions.length} questions`;
+  const container = document.getElementById('questionsContainer');
+  container.innerHTML = '';
+
+  currentQuestions.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.style.cssText = 'background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;';
+    let optionsHtml = '';
+    if (q.type === 'mcq' && q.options) {
+      optionsHtml = q.options.map((opt, j) => `
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--border);border-radius:8px;cursor:pointer;margin-bottom:6px;font-size:.85rem;transition:all .2s;" id="opt_${i}_${j}">
+          <input type="radio" name="q_${i}" value="${opt.replace(/"/g,'&quot;')}" onchange="userAnswers[${i}]='${opt.replace(/'/g,"\\'")}'" style="accent-color:var(--primary);">
+          <span>${opt}</span>
+        </label>`).join('');
+    } else {
+      optionsHtml = `<textarea id="short_${i}" class="form-control" rows="2" placeholder="Type your answer here..." style="font-size:.85rem;" oninput="userAnswers[${i}]=this.value"></textarea>`;
+    }
+    div.innerHTML = `
+      <div style="display:flex;gap:10px;margin-bottom:12px;">
+        <div style="width:26px;height:26px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <span style="color:#fff;font-size:.72rem;font-weight:700;">${i+1}</span>
+        </div>
+        <div style="font-weight:600;font-size:.9rem;line-height:1.5;">${q.question}</div>
+      </div>
+      ${optionsHtml}
+      <div id="answer_${i}" style="display:none;margin-top:10px;padding:10px 14px;background:#F0FFF4;border:1px solid #86EFAC;border-radius:8px;font-size:.83rem;">
+        <strong style="color:#16A34A;">✓ Answer:</strong> <span style="color:#166534;">${q.answer}</span>
+      </div>`;
+    container.appendChild(div);
+  });
+
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('quizArea').scrollIntoView({behavior:'smooth'});
+}
+
+function checkAllAnswers() {
+  let correct = 0;
+  currentQuestions.forEach((q, i) => {
+    document.getElementById(`answer_${i}`).style.display = 'block';
+    if (q.type === 'mcq') {
+      const selected = document.querySelector(`input[name="q_${i}"]:checked`);
+      if (selected && selected.value.trim().toLowerCase() === q.answer.trim().toLowerCase()) {
+        correct++;
+        document.getElementById(`answer_${i}`).style.background = '#F0FFF4';
+      } else {
+        document.getElementById(`answer_${i}`).style.background = '#FFF5F5';
+        document.getElementById(`answer_${i}`).style.borderColor = '#FCA5A5';
+      }
+    }
+  });
+  const mcqCount = currentQuestions.filter(q => q.type === 'mcq').length;
+  if (mcqCount > 0) {
+    document.getElementById('quizScore').textContent = `Score: ${correct}/${mcqCount} MCQs correct`;
+  }
+}
+
+function resetQuiz() {
+  document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+  document.querySelectorAll('textarea').forEach(t => t.value = '');
+  currentQuestions.forEach((_, i) => {
+    const el = document.getElementById(`answer_${i}`);
+    if (el) { el.style.display = 'none'; el.style.background = '#F0FFF4'; el.style.borderColor = '#86EFAC'; }
+  });
+  userAnswers = {};
+  document.getElementById('quizScore').textContent = `${currentQuestions.length} questions`;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "student/base_student.html" %}
+{% block title %}Assignments – STUDYMATE{% endblock %}
+{% block nav_assignments %}active{% endblock %}
+{% block page_title %}Assignments{% endblock %}
+{% block page_subtitle %}Submit your assignments{% endblock %}
+
+{% block content %}
+{% if assignments %}
+{% for item in assignments %}
+{% with a=item.assignment sub=item.submission %}
+<div class="card" style="margin-bottom:16px;">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+      <div>
+        <h3 style="font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:4px;">{{ a.title }}</h3>
+        <div style="font-size:.78rem;color:var(--text-muted);">{{ a.subject.name }} · by {{ a.faculty.name }} · Due: {{ a.due_date|date:"M d, Y h:i A" }}</div>
+      </div>
+      {% if sub %}
+        {% if sub.is_graded %}<span class="badge-pill badge-graded">Graded: {{ sub.marks_obtained }}/{{ a.max_marks }}</span>
+        {% else %}<span class="badge-pill badge-submitted">Submitted</span>{% endif %}
+      {% else %}
+        <span class="badge-pill badge-pending">Pending</span>
+      {% endif %}
+    </div>
+
+    <p style="font-size:.875rem;line-height:1.6;color:var(--text);margin-bottom:10px;">{{ a.description }}</p>
+
+    {% if a.attachment %}
+    <div style="margin-bottom:12px;"><a href="{{ a.attachment.url }}" class="btn btn-outline btn-sm" target="_blank"><i class="fas fa-paperclip"></i> View Attachment</a></div>
+    {% endif %}
+
+    {% if sub %}
+      {% if sub.feedback %}<div style="background:#E8F8EE;border-radius:8px;padding:12px;margin-bottom:10px;font-size:.85rem;"><strong style="color:var(--success);">Teacher Feedback:</strong> {{ sub.feedback }}</div>{% endif %}
+      <p style="font-size:.78rem;color:var(--text-muted);"><i class="fas fa-check-circle" style="color:var(--success);"></i> Submitted on {{ sub.submitted_at|date:"M d, Y h:i A" }}</p>
+    {% else %}
+    <details style="margin-top:10px;">
+      <summary style="cursor:pointer;font-weight:600;font-size:.875rem;color:var(--primary);padding:8px 0;">📝 Submit Assignment</summary>
+      <div style="margin-top:12px;">
+        <form method="post" enctype="multipart/form-data">
+          {% csrf_token %}<input type="hidden" name="assignment_id" value="{{ a.id }}">
+          <div class="form-group"><label class="form-label">Your Answer (Type here)</label><textarea name="text_answer" class="form-control" rows="4" placeholder="Type your answer here..."></textarea></div>
+          <div class="form-group"><label class="form-label">Or Upload File (Image / PDF)</label><input type="file" name="file_submission" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"></div>
+          <button type="submit" class="btn btn-primary"><i class="fas fa-paper-plane"></i> Submit Assignment</button>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endwith %}
+{% endfor %}
+{% else %}
+<div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-file-alt"></i><p>No assignments posted yet.</p></div></div></div>
+{% endif %}
+{% endblock %}

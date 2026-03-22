@@ -1,0 +1,101 @@
+{% extends "student/base_student.html" %}
+{% block title %}Internal Marks – STUDYMATE{% endblock %}
+{% block nav_internal_marks %}active{% endblock %}
+{% block page_title %}My Internal Marks{% endblock %}
+{% block page_subtitle %}Calculated scores based on your institution's weightage{% endblock %}
+
+{% block content %}
+
+{% if results %}
+{% for item in results %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
+    <span class="card-title"><i class="fas fa-book" style="color:var(--accent);margin-right:8px;"></i>{{ item.subject.name }}</span>
+    {% if item.calc.final is not None %}
+    <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:{% if item.calc.final >= item.calc.total_internal_marks|floatformat:0|add:0 %}var(--success){% elif item.calc.final >= item.calc.total_internal_marks|floatformat:0|add:0 %}var(--warning){% else %}var(--primary){% endif %};">
+      {{ item.calc.final }}<span style="font-size:.8rem;color:var(--text-muted);font-weight:400;">/{{ item.calc.total_internal_marks }}</span>
+    </span>
+    {% endif %}
+  </div>
+  <div class="card-body">
+    <!-- Weightage breakdown -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px;">
+      {% with c=item.calc %}
+      <div style="background:#E8F0FE;border-radius:10px;padding:12px;text-align:center;">
+        <div style="font-size:.7rem;color:#1A56DB;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Exam</div>
+        <div style="font-size:1.1rem;font-weight:800;color:#1A56DB;margin-top:4px;">{% if c.categories.exam is not None %}{{ c.categories.exam }}%{% else %}—{% endif %}</div>
+        <div style="font-size:.68rem;color:var(--text-muted);">weight {{ item.weightage.exam_weight }}%</div>
+      </div>
+      <div style="background:#F3E8FF;border-radius:10px;padding:12px;text-align:center;">
+        <div style="font-size:.7rem;color:#6B21A8;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Quiz</div>
+        <div style="font-size:1.1rem;font-weight:800;color:#6B21A8;margin-top:4px;">{% if c.categories.quiz is not None %}{{ c.categories.quiz }}%{% else %}—{% endif %}</div>
+        <div style="font-size:.68rem;color:var(--text-muted);">weight {{ item.weightage.quiz_weight }}%</div>
+      </div>
+      <div style="background:#E8F8EE;border-radius:10px;padding:12px;text-align:center;">
+        <div style="font-size:.7rem;color:var(--success);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Assignment</div>
+        <div style="font-size:1.1rem;font-weight:800;color:var(--success);margin-top:4px;">{% if c.categories.assignment is not None %}{{ c.categories.assignment }}%{% else %}—{% endif %}</div>
+        <div style="font-size:.68rem;color:var(--text-muted);">weight {{ item.weightage.assignment_weight }}%</div>
+      </div>
+      <div style="background:#FFF8E1;border-radius:10px;padding:12px;text-align:center;">
+        <div style="font-size:.7rem;color:#B7791F;font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Daily</div>
+        <div style="font-size:1.1rem;font-weight:800;color:#B7791F;margin-top:4px;">{% if c.categories.daily is not None %}{{ c.categories.daily }}%{% else %}—{% endif %}</div>
+        <div style="font-size:.68rem;color:var(--text-muted);">weight {{ item.weightage.daily_weight }}%</div>
+      </div>
+      <div style="background:#FEE8E8;border-radius:10px;padding:12px;text-align:center;">
+        <div style="font-size:.7rem;color:var(--danger);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">Project</div>
+        <div style="font-size:1.1rem;font-weight:800;color:var(--danger);margin-top:4px;">{% if c.categories.project is not None %}{{ c.categories.project }}%{% else %}—{% endif %}</div>
+        <div style="font-size:.68rem;color:var(--text-muted);">weight {{ item.weightage.project_weight }}%</div>
+      </div>
+      {% endwith %}
+    </div>
+
+    <!-- Final Score Bar -->
+    {% if item.calc.final is not None %}
+    {% with pct=item.calc.final|floatformat:0 %}
+    <div style="background:var(--bg);border-radius:10px;padding:14px 16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;">
+        <span style="font-weight:600;font-size:.85rem;">Internal Score</span>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;">{{ item.calc.final }}/{{ item.calc.total_internal_marks }}</span>
+      </div>
+      <div style="background:var(--border);border-radius:99px;height:8px;overflow:hidden;">
+        <div style="height:100%;border-radius:99px;width:{% widthratio item.calc.final item.calc.total_internal_marks 100 %}%;background:var(--primary);"></div>
+      </div>
+    </div>
+    {% endwith %}
+    {% else %}
+    <div style="text-align:center;color:var(--text-muted);font-size:.875rem;padding:10px;">No marks recorded yet for this subject.</div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}
+
+<!-- Performance Trend Chart -->
+{% if trend_labels %}
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-chart-line" style="color:var(--accent);margin-right:8px;"></i>Performance Trend</span></div>
+  <div class="card-body"><canvas id="trendChart" height="100"></canvas></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#F4A826';
+const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#1C1F4A';
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels: {{ trend_labels|safe }},
+    datasets: [{ label: 'Score %', data: {{ trend_scores|safe }}, borderColor: primary, backgroundColor: primary + '20', fill: true, tension: 0.4, pointRadius: 4, pointBackgroundColor: accent }]
+  },
+  options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + '%' } } } }
+});
+</script>
+{% endif %}
+
+{% else %}
+<div class="card">
+  <div class="empty-state" style="padding:80px;">
+    <i class="fas fa-calculator"></i>
+    <p>No internal marks configured yet.<br><span style="font-size:.8rem;color:var(--text-muted);">Your institution needs to set up weightages for your subjects.</span></p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

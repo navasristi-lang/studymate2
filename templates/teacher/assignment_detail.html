@@ -1,0 +1,97 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}{{ assignment.title }} – STUDYMATE{% endblock %}
+{% block nav_assignments %}active{% endblock %}
+{% block page_title %}{{ assignment.title }}{% endblock %}
+{% block page_subtitle %}{{ assignment.submissions.count }} submissions · Max {{ assignment.max_marks }} marks{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="card" style="align-self:start;">
+    <div class="card-header"><span class="card-title">Assignment Details</span><a href="{% url 'teacher:assignments' %}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back</a></div>
+    <div class="card-body">
+      <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:14px;">{{ assignment.description }}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);">DUE DATE</div><div style="font-weight:600;font-size:.85rem;">{{ assignment.due_date|date:"M d, Y h:i A" }}</div></div>
+        <div style="background:var(--bg);padding:12px;border-radius:8px;"><div style="font-size:.7rem;color:var(--text-muted);">MAX MARKS</div><div style="font-weight:600;font-size:.85rem;">{{ assignment.max_marks }}</div></div>
+      </div>
+      {% if assignment.attachment %}<div style="margin-top:14px;"><a href="{{ assignment.attachment.url }}" class="btn btn-outline btn-sm" target="_blank"><i class="fas fa-paperclip"></i> View Attachment</a></div>{% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Submissions ({{ assignment.submissions.count }})</span></div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if submissions %}
+      {% for sub in submissions %}
+      <div style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:12px;border:1px solid var(--border);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-weight:700;">{{ sub.student.name }} <span style="font-size:.75rem;color:var(--text-muted);">({{ sub.student.student_id }})</span></div>
+          {% if sub.is_graded %}<span class="badge-pill badge-graded">Graded: {{ sub.marks_obtained }}/{{ assignment.max_marks }}</span>
+          {% else %}<span class="badge-pill badge-pending">Pending</span>{% endif %}
+        </div>
+        {% if sub.text_answer %}<p style="font-size:.85rem;color:var(--text);background:#fff;padding:10px;border-radius:6px;border:1px solid var(--border);margin-bottom:10px;">{{ sub.text_answer|truncatewords:40 }}</p>{% endif %}
+        {% if sub.file_submission %}<div style="margin-bottom:10px;"><a href="{{ sub.file_submission.url }}" class="btn btn-outline btn-sm" target="_blank"><i class="fas fa-file"></i> View File</a></div>{% endif %}
+        {% if sub.feedback %}<p style="font-size:.8rem;color:var(--success);background:#E8F8EE;padding:8px;border-radius:6px;margin-bottom:10px;"><i class="fas fa-comment"></i> {{ sub.feedback }}</p>{% endif %}
+        <form method="post" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          {% csrf_token %}<input type="hidden" name="submission_id" value="{{ sub.id }}">
+          <input type="number" name="marks" id="marks_{{ sub.id }}" class="form-control" placeholder="Marks" style="width:80px;" min="0" max="{{ assignment.max_marks }}" value="{{ sub.marks_obtained|default:'' }}" required>
+          <input type="text" name="feedback" id="feedback_{{ sub.id }}" class="form-control" placeholder="Feedback (optional)" value="{{ sub.feedback }}">
+          <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Save</button>
+          {% if sub.text_answer or sub.file_submission %}
+          <button type="button" onclick="aiGrade({{ sub.id }})" class="btn btn-sm" style="background:#F3E8FF;color:#6B21A8;border:none;white-space:nowrap;"><i class="fas fa-magic"></i> AI Grade</button>
+          {% endif %}
+        </form>
+      </div>
+      {% endfor %}
+      {% else %}<div class="empty-state" style="padding:40px;"><i class="fas fa-inbox"></i><p>No submissions yet.</p></div>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Grade Result Toast -->
+<div id="aiGradeBox" style="display:none;position:fixed;bottom:24px;right:24px;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,.15);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-weight:700;font-size:.9rem;"><i class="fas fa-magic" style="color:#7C3AED;margin-right:6px;"></i>AI Grading Result</span>
+    <button onclick="document.getElementById('aiGradeBox').style.display='none'" style="background:none;border:none;cursor:pointer;">✕</button>
+  </div>
+  <div id="aiGradeContent" style="font-size:.83rem;line-height:1.6;"></div>
+  <div style="margin-top:12px;"><button onclick="applyAIGrade()" class="btn btn-primary btn-sm" style="width:100%;">Apply to Form</button></div>
+</div>
+
+<script>
+let aiGradeTarget = null;
+let aiGradeResult = null;
+
+async function aiGrade(subId) {
+  aiGradeTarget = subId;
+  const box = document.getElementById('aiGradeBox');
+  const content = document.getElementById('aiGradeContent');
+  box.style.display = 'block';
+  content.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:#7C3AED;"></i> AI is reading and grading the submission...';
+  try {
+    const resp = await fetch(`/teacher/ai/grade-assignment/${subId}/`, {
+      method: 'POST',
+      headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    });
+    aiGradeResult = await resp.json();
+    content.innerHTML = `
+      <div style="background:#F3E8FF;border-radius:8px;padding:10px;margin-bottom:10px;">
+        <div style="font-weight:700;font-size:1rem;color:#7C3AED;">Suggested Marks: ${aiGradeResult.marks} / {{ assignment.max_marks }}</div>
+      </div>
+      <div style="margin-bottom:8px;"><strong>Feedback:</strong> ${aiGradeResult.feedback || ''}</div>
+      <div style="font-size:.75rem;color:var(--text-muted);"><strong>Breakdown:</strong> ${aiGradeResult.grade_breakdown || ''}</div>`;
+  } catch(e) {
+    content.innerHTML = '<span style="color:#EF4444;">Error: ' + e.message + '</span>';
+  }
+}
+
+function applyAIGrade() {
+  if (!aiGradeResult || !aiGradeTarget) return;
+  const marksInput = document.getElementById(`marks_${aiGradeTarget}`);
+  const feedbackInput = document.getElementById(`feedback_${aiGradeTarget}`);
+  if (marksInput) marksInput.value = aiGradeResult.marks || 0;
+  if (feedbackInput) feedbackInput.value = aiGradeResult.feedback || '';
+  document.getElementById('aiGradeBox').style.display = 'none';
+}
+</script>
+{% endblock %}

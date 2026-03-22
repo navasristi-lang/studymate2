@@ -1,0 +1,80 @@
+{% extends "student/base_student.html" %}
+{% block title %}Leave – STUDYMATE{% endblock %}
+{% block nav_leave %}active{% endblock %}
+{% block page_title %}Leave Requests{% endblock %}
+{% block page_subtitle %}Apply for leave and track your requests{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;gap:24px;">
+
+  <!-- Apply Form -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-plus" style="color:var(--accent);margin-right:8px;"></i>Apply for Leave</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <div class="form-group">
+          <label class="form-label">Leave Type *</label>
+          <select name="leave_type" class="form-control">
+            <option value="medical">Medical</option>
+            <option value="personal">Personal</option>
+            <option value="family">Family Emergency</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">From Date *</label>
+            <input type="date" name="from_date" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">To Date *</label>
+            <input type="date" name="to_date" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Reason *</label>
+          <textarea name="reason" class="form-control" rows="4" placeholder="Explain your reason for leave..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;"><i class="fas fa-paper-plane"></i> Submit Request</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- My Requests -->
+  <div>
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.85rem;color:var(--text-muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:12px;">My Requests</div>
+    {% if leaves %}
+    {% for leave in leaves %}
+    <div class="card" style="margin-bottom:12px;border-left:4px solid {% if leave.status == 'pending' %}var(--warning){% elif leave.status == 'approved' %}var(--success){% else %}var(--danger){% endif %};">
+      <div class="card-body" style="padding:14px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <span style="font-weight:700;font-size:.875rem;">{{ leave.get_leave_type_display }}</span>
+          <span style="padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700;
+            {% if leave.status == 'pending' %}background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;
+            {% elif leave.status == 'approved' %}background:#E8F8EE;color:var(--success);border:1px solid var(--success);
+            {% else %}background:#FEE8E8;color:var(--danger);border:1px solid #FBBABA;{% endif %}">
+            {% if leave.status == 'pending' %}⏳{% elif leave.status == 'approved' %}✅{% else %}❌{% endif %} {{ leave.get_status_display }}
+          </span>
+        </div>
+        <div style="font-size:.82rem;color:var(--text-muted);display:flex;gap:16px;flex-wrap:wrap;">
+          <span><i class="fas fa-calendar" style="margin-right:4px;"></i>{{ leave.from_date|date:"M d" }} – {{ leave.to_date|date:"M d, Y" }}</span>
+          <span><i class="fas fa-moon" style="margin-right:4px;"></i>{{ leave.get_days }} day{{ leave.get_days|pluralize }}</span>
+        </div>
+        <div style="font-size:.8rem;color:var(--text-muted);margin-top:6px;">{{ leave.reason|truncatechars:100 }}</div>
+        {% if leave.review_note %}
+        <div style="margin-top:8px;padding:8px 12px;background:var(--bg);border-radius:6px;font-size:.78rem;color:var(--text-muted);">
+          <i class="fas fa-comment" style="margin-right:4px;"></i><strong>Teacher note:</strong> {{ leave.review_note }}
+        </div>
+        {% endif %}
+        <div style="font-size:.7rem;color:var(--text-muted);margin-top:6px;">Submitted {{ leave.created_at|date:"M d, Y" }}</div>
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="card"><div class="empty-state" style="padding:50px;"><i class="fas fa-calendar-minus"></i><p>No leave requests yet.</p></div></div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

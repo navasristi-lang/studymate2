@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block portal_name %}Student Portal{% endblock %}
+{% block sidebar_name %}{{ student.name|truncatechars:22 }}{% endblock %}
+{% block sidebar_role %}{{ student.branch.name|default:"Student" }}{% endblock %}
+{% block sidebar_avatar %}
+  {% if student.profile_pic %}<img src="{{ student.profile_pic.url }}" alt="" class="avatar">
+  {% else %}<div class="avatar-placeholder">{{ student.name|first }}</div>{% endif %}
+{% endblock %}
+{% block sidebar_nav %}
+<a href="{% url 'student:dashboard' %}" class="nav-item {% block nav_dashboard %}{% endblock %}"><i class="fas fa-th-large"></i> Dashboard</a>
+<div class="nav-section-label">Academics</div>
+<a href="{% url 'student:assignments' %}" class="nav-item {% block nav_assignments %}{% endblock %}"><i class="fas fa-file-alt"></i> Assignments</a>
+<a href="{% url 'student:quizzes' %}" class="nav-item {% block nav_quizzes %}{% endblock %}"><i class="fas fa-question-circle"></i> Quizzes</a>
+<a href="{% url 'student:notes' %}" class="nav-item {% block nav_notes %}{% endblock %}"><i class="fas fa-book-open"></i> Notes</a>
+<a href="{% url 'student:doubts' %}" class="nav-item {% block nav_doubts %}{% endblock %}"><i class="fas fa-comments"></i> Doubts</a>
+<div class="nav-section-label">Updates</div>
+<a href="{% url 'student:announcements' %}" class="nav-item {% block nav_announcements %}{% endblock %}"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'student:timetable' %}" class="nav-item {% block nav_timetable %}{% endblock %}"><i class="fas fa-clock"></i> Timetable</a>
+<a href="{% url 'student:calendar' %}" class="nav-item {% block nav_calendar %}{% endblock %}"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'student:syllabus' %}" class="nav-item {% block nav_syllabus %}{% endblock %}"><i class="fas fa-list-ol"></i> Syllabus</a>
+<a href="{% url 'student:leave' %}" class="nav-item {% block nav_leave %}{% endblock %}"><i class="fas fa-calendar-minus"></i> Leave</a>
+<a href="{% url 'student:internal_marks' %}" class="nav-item {% block nav_internal_marks %}{% endblock %}"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">🤖 AI Features</div>
+<a href="{% url 'student:ai_study_chat' %}" class="nav-item {% block nav_ai_chat %}{% endblock %}"><i class="fas fa-comments"></i> AI Study Chat</a>
+<a href="{% url 'student:ai_practice_quiz' %}" class="nav-item {% block nav_ai_quiz %}{% endblock %}"><i class="fas fa-bolt"></i> AI Practice Quiz</a>
+<a href="{% url 'student:ai_performance_analysis' %}" class="nav-item {% block nav_ai_perf %}{% endblock %}"><i class="fas fa-brain"></i> AI Performance</a>
+<div class="nav-section-label">Progress</div>
+<a href="{% url 'student:report_card' %}" class="nav-item {% block nav_report_card %}{% endblock %}"><i class="fas fa-file-alt"></i> Report Card</a>
+<a href="{% url 'student:marks' %}" class="nav-item {% block nav_marks %}{% endblock %}"><i class="fas fa-chart-line"></i> My Marks</a>
+<a href="{% url 'student:attendance' %}" class="nav-item {% block nav_attendance %}{% endblock %}"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'student:rewards' %}" class="nav-item {% block nav_rewards %}{% endblock %}"><i class="fas fa-trophy"></i> My Rewards</a>
+<div class="nav-section-label">Customise</div>
+
+<a href="{% url 'student:settings' %}" class="nav-item {% block nav_settings %}{% endblock %}"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'student:settings' %}{% endblock %}
+{% block notif_url %}{% url 'student:mark_notifications_read' %}{% endblock %}
+
+{% block theme_vars %}
+{% if student.active_theme %}
+--primary: {{ student.active_theme.primary_color }};
+--accent: {{ student.active_theme.accent_color }};
+--bg: {{ student.active_theme.bg_color }};
+{% endif %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "student/base_student.html" %}
+{% block title %}Notes – STUDYMATE{% endblock %}
+{% block nav_notes %}active{% endblock %}
+{% block page_title %}Study Notes{% endblock %}
+{% block page_subtitle %}Access notes shared by your teachers{% endblock %}
+
+{% block content %}
+<!-- Filter by subject -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-body" style="padding:16px 24px;">
+    <form method="get" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <select name="subject" class="form-control" style="max-width:240px;" onchange="this.form.submit()">
+        <option value="">All Subjects</option>
+        {% for s in subjects %}<option value="{{ s.id }}" {% if subject_filter == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+      </select>
+      {% if subject_filter %}<a href="{% url 'student:notes' %}" class="btn btn-outline btn-sm">Clear</a>{% endif %}
+    </form>
+  </div>
+</div>
+
+{% if notes %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">
+{% for note in notes %}
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
+      {% if note.file_type == 'pdf' %}
+      <div style="width:44px;height:44px;background:#FFE8E8;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-file-pdf" style="color:#E74C3C;font-size:1.3rem;"></i></div>
+      {% elif note.file_type == 'ppt' %}
+      <div style="width:44px;height:44px;background:#FFE8D6;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-file-powerpoint" style="color:#E67E22;font-size:1.3rem;"></i></div>
+      {% else %}
+      <div style="width:44px;height:44px;background:#E8F0FF;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-file-alt" style="color:var(--primary);font-size:1.3rem;"></i></div>
+      {% endif %}
+      <div>
+        <div style="font-weight:700;font-size:.9rem;">{{ note.title }}</div>
+        <div style="font-size:.72rem;color:var(--text-muted);">{{ note.subject.name }} · {{ note.uploaded_at|date:"M d, Y" }}</div>
+      </div>
+    </div>
+    {% if note.description %}<p style="font-size:.8rem;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">{{ note.description }}</p>{% endif %}
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <span style="font-size:.75rem;color:var(--text-muted);">by {{ note.faculty.name }}</span>
+      <div style="display:flex;gap:6px;">
+        <button onclick="summarizeNote({{ note.id }}, '{{ note.title|escapejs }}')" class="btn btn-outline btn-sm" style="font-size:.72rem;"><i class="fas fa-robot"></i> AI Summary</button>
+        <a href="{{ note.file.url }}" class="btn btn-primary btn-sm" target="_blank"><i class="fas fa-download"></i></a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body"><div class="empty-state"><i class="fas fa-book-open"></i><p>No notes uploaded yet for the selected subject.</p></div></div></div>
+{% endif %}
+
+<!-- AI Summary Modal -->
+<div id="summaryModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:16px;max-width:640px;width:100%;max-height:80vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3);">
+    <div style="padding:20px 24px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <div>
+        <div style="font-weight:700;font-size:1rem;"><i class="fas fa-robot" style="color:var(--accent);margin-right:8px;"></i>AI Summary</div>
+        <div id="summaryNoteTitle" style="font-size:.78rem;color:var(--text-muted);margin-top:2px;"></div>
+      </div>
+      <button onclick="closeSummary()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text-muted);">✕</button>
+    </div>
+    <div id="summaryContent" style="padding:24px;overflow-y:auto;flex:1;font-size:.88rem;line-height:1.8;white-space:pre-wrap;"></div>
+    <div style="padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0;">
+      <button onclick="closeSummary()" class="btn btn-outline">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function summarizeNote(noteId, title) {
+  const modal = document.getElementById('summaryModal');
+  const content = document.getElementById('summaryContent');
+  const noteTitle = document.getElementById('summaryNoteTitle');
+  modal.style.display = 'flex';
+  noteTitle.textContent = title;
+  content.innerHTML = '<div style="text-align:center;padding:30px;"><i class="fas fa-robot" style="font-size:2rem;color:var(--accent);margin-bottom:12px;display:block;"></i><div style="color:var(--text-muted);">AI is reading and summarizing the notes...</div></div>';
+  try {
+    const resp = await fetch(`/student/ai/summarize-notes/${noteId}/`, {
+      headers: {'X-CSRFToken': '{{ csrf_token }}'}
+    });
+    const data = await resp.json();
+    content.textContent = data.summary || data.error || 'Could not generate summary.';
+  } catch(e) {
+    content.textContent = 'Network error. Please try again.';
+  }
+}
+function closeSummary() {
+  document.getElementById('summaryModal').style.display = 'none';
+}
+</script>
+{% endblock %}

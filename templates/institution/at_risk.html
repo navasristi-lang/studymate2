@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}At-Risk Students – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item active"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}At-Risk Students{% endblock %}
+{% block page_subtitle %}Students flagged institution-wide for low attendance or poor performance{% endblock %}
+
+{% block content %}
+
+<!-- Summary -->
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:24px;">
+  <div class="card" style="border-top:3px solid var(--danger);">
+    <div class="card-body" style="padding:16px 20px;text-align:center;">
+      <div style="font-size:2.2rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--danger);">{{ high_count }}</div>
+      <div style="font-size:.78rem;color:var(--text-muted);font-weight:600;">🔴 High Risk</div>
+    </div>
+  </div>
+  <div class="card" style="border-top:3px solid var(--warning);">
+    <div class="card-body" style="padding:16px 20px;text-align:center;">
+      <div style="font-size:2.2rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--warning);">{{ medium_count }}</div>
+      <div style="font-size:.78rem;color:var(--text-muted);font-weight:600;">🟡 Medium Risk</div>
+    </div>
+  </div>
+  <div class="card" style="border-top:3px solid var(--success);">
+    <div class="card-body" style="padding:16px 20px;text-align:center;">
+      <div style="font-size:2.2rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--success);">{{ total_students|add:"-"|add:at_risk_list|length }}</div>
+      <div style="font-size:.78rem;color:var(--text-muted);font-weight:600;">✅ On Track</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-body" style="padding:16px 20px;text-align:center;">
+      <div style="font-size:2.2rem;font-family:'Syne',sans-serif;font-weight:800;color:var(--primary);">{{ total_students }}</div>
+      <div style="font-size:.78rem;color:var(--text-muted);font-weight:600;">Total Students</div>
+    </div>
+  </div>
+</div>
+
+{% if at_risk_list %}
+{% for item in at_risk_list %}
+<div class="card" style="margin-bottom:12px;border-left:4px solid {% if item.severity == 'high' %}var(--danger){% else %}var(--warning){% endif %};">
+  <div class="card-body" style="padding:14px 20px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        {% if item.student.profile_pic %}
+        <img src="{{ item.student.profile_pic.url }}" style="width:40px;height:40px;border-radius:50%;object-fit:cover;">
+        {% else %}
+        <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,{% if item.severity == 'high' %}#E74C3C,#C0392B{% else %}#F39C12,#E67E22{% endif %});display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;">{{ item.student.name|first }}</div>
+        {% endif %}
+        <div>
+          <a href="{% url 'institution:student_detail' student_id=item.student.student_id %}" style="font-weight:700;font-size:.9rem;color:var(--primary);text-decoration:none;">{{ item.student.name }}</a>
+          <div style="font-size:.75rem;color:var(--text-muted);">{{ item.student.student_id }} · {{ item.student.section.get_display_name|default:"No section" }} · {{ item.student.branch.name|default:"" }}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        {% for flag in item.flags %}
+        <span style="padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:600;{% if flag.severity == 'high' %}background:#FEE8E8;color:var(--danger);{% else %}background:#FFF8E1;color:#B7791F;{% endif %}">{{ flag.label }}</span>
+        {% endfor %}
+        <span style="padding:3px 10px;border-radius:20px;font-size:.73rem;font-weight:700;{% if item.severity == 'high' %}background:#FEE8E8;color:var(--danger);border:1px solid #FBBABA;{% else %}background:#FFF8E1;color:#B7791F;border:1px solid #F6AD55;{% endif %}">
+          {% if item.severity == 'high' %}🔴 High{% else %}🟡 Medium{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{% else %}
+<div class="card">
+  <div class="empty-state" style="padding:80px;">
+    <i class="fas fa-check-circle" style="color:var(--success);font-size:3rem;"></i>
+    <p style="color:var(--success);font-weight:600;margin-top:12px;">All students are on track!</p>
+    <p style="font-size:.8rem;color:var(--text-muted);">No students flagged. Keep up the good work!</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

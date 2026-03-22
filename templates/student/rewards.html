@@ -1,0 +1,36 @@
+{% extends "student/base_student.html" %}
+{% block title %}My Rewards – STUDYMATE{% endblock %}
+{% block nav_rewards %}active{% endblock %}
+{% block page_title %}My Rewards{% endblock %}
+{% block page_subtitle %}{{ student.total_stars }} total stars earned ⭐{% endblock %}
+
+{% block content %}
+{% if rewards %}
+<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">
+{% for r in rewards %}
+<div style="background:linear-gradient(135deg,#FFFBF0,#FFF8E1);border:1px solid #FFD54F;border-radius:16px;padding:22px;box-shadow:0 4px 14px rgba(244,168,38,0.12);">
+  <div style="text-align:center;margin-bottom:14px;">
+    <div style="font-size:3rem;line-height:1;margin-bottom:6px;">{{ r.get_badge_type_display|slice:":2" }}</div>
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;color:var(--primary);">{{ r.get_badge_type_display|slice:"3:" }}</div>
+    <div style="margin-top:6px;">
+      {% for i in "12345" %}{% if forloop.counter <= r.stars %}⭐{% endif %}{% endfor %}
+    </div>
+  </div>
+  {% if r.message %}
+  <p style="font-size:.82rem;color:#856F20;text-align:center;font-style:italic;line-height:1.5;">"{{ r.message }}"</p>
+  {% endif %}
+  <div style="margin-top:12px;padding-top:12px;border-top:1px solid #FFE082;text-align:center;">
+    <div style="font-size:.75rem;color:#B8A050;">Awarded by <strong>{{ r.faculty.name }}</strong></div>
+    <div style="font-size:.7rem;color:#B8A050;margin-top:2px;">{{ r.awarded_at|date:"M d, Y" }}</div>
+  </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="card-body"><div class="empty-state" style="padding:60px;">
+  <i class="fas fa-trophy" style="font-size:4rem;opacity:.15;display:block;margin-bottom:16px;"></i>
+  <p style="font-size:1rem;">No rewards earned yet.</p>
+  <p style="font-size:.85rem;color:var(--text-muted);margin-top:6px;">Keep participating and submitting great work!</p>
+</div></div></div>
+{% endif %}
+{% endblock %}

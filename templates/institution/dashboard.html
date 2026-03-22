@@ -1,0 +1,294 @@
+{% extends "base.html" %}
+{% block title %}Institution Dashboard – STUDYMATE{% endblock %}
+{% block portal_name %}Institution Portal{% endblock %}
+{% block sidebar_name %}{{ institution.name|truncatechars:20 }}{% endblock %}
+{% block sidebar_role %}Administrator{% endblock %}
+{% block sidebar_avatar %}
+  {% if institution.logo %}<img src="{{ institution.logo.url }}" alt="logo" class="avatar">
+  {% else %}<div class="avatar-placeholder">{{ institution.code|first }}</div>{% endif %}
+{% endblock %}
+{% block sidebar_nav %}
+<div class="nav-section-label">Management</div>
+<a href="{% url 'institution:dashboard' %}" class="nav-item active"><i class="fas fa-th-large"></i> Dashboard</a>
+<a href="{% url 'institution:students_list' %}" class="nav-item"><i class="fas fa-user-graduate"></i> Students</a>
+<a href="{% url 'institution:add_student' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Student</a>
+<a href="{% url 'institution:faculty_list' %}" class="nav-item"><i class="fas fa-chalkboard-teacher"></i> Faculty</a>
+<a href="{% url 'institution:add_faculty' %}" class="nav-item"><i class="fas fa-user-plus"></i> Add Faculty</a>
+<a href="{% url 'institution:manage_structure' %}" class="nav-item"><i class="fas fa-sitemap"></i> Structure</a>
+<a href="{% url 'institution:sections_list' %}" class="nav-item"><i class="fas fa-layer-group"></i> Sections</a>
+<div class="nav-section-label">Communication</div>
+<a href="{% url 'institution:announcements' %}" class="nav-item"><i class="fas fa-bullhorn"></i> Announcements</a>
+<a href="{% url 'institution:calendar' %}" class="nav-item"><i class="fas fa-calendar-alt"></i> Calendar</a>
+<a href="{% url 'institution:timetable' %}" class="nav-item"><i class="fas fa-clock"></i> Timetable</a>
+<div class="nav-section-label">Analytics</div>
+<a href="{% url 'institution:at_risk' %}" class="nav-item"><i class="fas fa-exclamation-triangle"></i> At-Risk Students</a>
+<a href="{% url 'institution:attendance_analytics' %}" class="nav-item"><i class="fas fa-chart-bar"></i> Att. Analytics</a>
+<a href="{% url 'institution:internal_weightage' %}" class="nav-item"><i class="fas fa-calculator"></i> Internal Marks</a>
+<div class="nav-section-label">Records</div>
+<a href="{% url 'institution:track_attendance' %}" class="nav-item"><i class="fas fa-calendar-check"></i> Attendance</a>
+<a href="{% url 'institution:manage_leaves' %}" class="nav-item"><i class="fas fa-calendar-minus"></i> Leave Management</a>
+<a href="{% url 'institution:settings' %}" class="nav-item"><i class="fas fa-cog"></i> Settings</a>
+{% endblock %}
+{% block settings_url %}{% url 'institution:settings' %}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}{{ institution.name }} — Overview{% endblock %}
+
+{% block extra_styles %}
+<style>
+.quick-action-btn {
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:14px 20px;border-radius:12px;font-size:.9rem;font-weight:600;
+  text-decoration:none;transition:all .25s cubic-bezier(.4,0,.2,1);
+  border:2px solid transparent;position:relative;overflow:hidden;
+}
+.quick-action-btn::before {
+  content:'';position:absolute;inset:0;background:rgba(255,255,255,0);
+  transition:background .3s;
+}
+.quick-action-btn:hover::before { background:rgba(255,255,255,0.12); }
+.quick-action-btn:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,0.18); }
+.quick-action-btn:active { transform:translateY(0); }
+
+.chart-container { position:relative; height:220px; }
+.section-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:20px; }
+.section-title { font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--text); display:flex;align-items:center;gap:8px; }
+
+/* Dark mode toggle */
+.dark-toggle {
+  width:40px;height:22px;border-radius:11px;background:var(--border);
+  border:none;cursor:pointer;position:relative;transition:background .3s;
+  flex-shrink:0;
+}
+.dark-toggle::after {
+  content:'';position:absolute;top:2px;left:2px;
+  width:18px;height:18px;border-radius:50%;background:#fff;
+  transition:transform .3s cubic-bezier(.4,0,.2,1);
+  box-shadow:0 1px 4px rgba(0,0,0,0.2);
+}
+body.dark .dark-toggle { background:var(--accent); }
+body.dark .dark-toggle::after { transform:translateX(18px); }
+</style>
+{% endblock %}
+
+{% block fab_items %}
+<a href="{% url 'institution:add_student' %}" class="fab-menu-item"><span class="fab-icon" style="background:#EFF0FF;color:var(--primary);"><i class="fas fa-user-plus"></i></span> Add Student</a>
+<a href="{% url 'institution:add_faculty' %}" class="fab-menu-item"><span class="fab-icon" style="background:#F3E8FF;color:#9B59B6;"><i class="fas fa-chalkboard-teacher"></i></span> Add Faculty</a>
+<a href="{% url 'institution:announcements' %}" class="fab-menu-item"><span class="fab-icon" style="background:#FEE8E8;color:var(--danger);"><i class="fas fa-bullhorn"></i></span> Announce</a>
+<a href="{% url 'institution:sections_list' %}" class="fab-menu-item"><span class="fab-icon" style="background:#E0F7FA;color:#0891B2;"><i class="fas fa-layer-group"></i></span> Sections</a>
+{% endblock %}
+{% block content %}
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:28px;">
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:var(--primary);">{{ total_students }}</div>
+      <div class="lbl">Total Students</div>
+    </div>
+    <div class="icon" style="background:#EFF0FF;color:var(--primary);"><i class="fas fa-user-graduate"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:#9B59B6;">{{ total_faculty }}</div>
+      <div class="lbl">Faculty Members</div>
+    </div>
+    <div class="icon" style="background:#F3E8FF;color:#9B59B6;"><i class="fas fa-chalkboard-teacher"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:var(--accent);">{{ streams }}</div>
+      <div class="lbl">Streams</div>
+    </div>
+    <div class="icon" style="background:#FFF3E0;color:var(--accent);"><i class="fas fa-code-branch"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:var(--success);">{{ branches }}</div>
+      <div class="lbl">Branches</div>
+    </div>
+    <div class="icon" style="background:#E8F8EE;color:var(--success);"><i class="fas fa-sitemap"></i></div>
+  </div>
+  <div class="stat-card">
+    <div>
+      <div class="val" style="color:#0891B2;">{{ total_sections }}</div>
+      <div class="lbl">Sections</div>
+    </div>
+    <div class="icon" style="background:#E0F7FA;color:#0891B2;"><i class="fas fa-layer-group"></i></div>
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="grid-2" style="margin-bottom:28px;">
+  <!-- Students by Branch Doughnut -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-pie" style="color:var(--primary);margin-right:8px;"></i>Students by Branch</span>
+    </div>
+    <div class="card-body">
+      {% if branch_data %}
+      <div class="chart-container"><canvas id="branchChart"></canvas></div>
+      {% else %}
+      <div class="empty-state"><i class="fas fa-sitemap"></i><p>No branches yet. <a href="{% url 'institution:manage_structure' %}">Set up structure →</a></p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Recent Activity Bar Chart -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chart-bar" style="color:var(--accent);margin-right:8px;"></i>Overview</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-container"><canvas id="overviewChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card" style="margin-bottom:28px;">
+  <div class="card-header">
+    <span class="card-title"><i class="fas fa-bolt" style="color:var(--accent);margin-right:8px;"></i>Quick Actions</span>
+  </div>
+  <div class="card-body">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;">
+      <a href="{% url 'institution:add_student' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#1C1F4A,#2A3080);color:#fff;">
+        <i class="fas fa-user-plus"></i> Add Student
+      </a>
+      <a href="{% url 'institution:add_faculty' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#9B59B6,#8E44AD);color:#fff;">
+        <i class="fas fa-chalkboard-teacher"></i> Add Faculty
+      </a>
+      <a href="{% url 'institution:manage_structure' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#F4A826,#e5961a);color:#fff;">
+        <i class="fas fa-sitemap"></i> Structure
+      </a>
+      <a href="{% url 'institution:sections_list' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#0891B2,#0E7490);color:#fff;">
+        <i class="fas fa-layer-group"></i> Sections
+      </a>
+      <a href="{% url 'institution:track_attendance' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#27AE60,#2ECC71);color:#fff;">
+        <i class="fas fa-calendar-check"></i> Attendance
+      </a>
+      <a href="{% url 'institution:announcements' %}" class="quick-action-btn" style="background:linear-gradient(135deg,#E74C3C,#C0392B);color:#fff;">
+        <i class="fas fa-bullhorn"></i> Announce
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Students & Faculty -->
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-user-graduate" style="color:var(--primary);margin-right:8px;"></i>Recent Students</span>
+      <a href="{% url 'institution:students_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if recent_students %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Student</th><th>ID</th><th>Branch</th></tr></thead>
+          <tbody>
+          {% for s in recent_students %}
+          <tr>
+            <td><a href="{% url 'institution:student_detail' s.student_id %}" style="color:var(--primary);font-weight:600;text-decoration:none;">{{ s.name }}</a></td>
+            <td><code style="background:var(--bg);padding:2px 8px;border-radius:5px;font-size:.78rem;">{{ s.student_id }}</code></td>
+            <td>{{ s.branch.name|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="fas fa-user-graduate"></i><p>No students added yet</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title"><i class="fas fa-chalkboard-teacher" style="color:#9B59B6;margin-right:8px;"></i>Recent Faculty</span>
+      <a href="{% url 'institution:faculty_list' %}" class="btn btn-outline btn-sm">View All</a>
+    </div>
+    <div class="card-body" style="padding-top:12px;">
+      {% if recent_faculty %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Faculty</th><th>ID</th><th>Subject</th></tr></thead>
+          <tbody>
+          {% for f in recent_faculty %}
+          <tr>
+            <td style="font-weight:600;">{{ f.name }}</td>
+            <td><code style="background:var(--bg);padding:2px 8px;border-radius:5px;font-size:.78rem;">{{ f.faculty_id }}</code></td>
+            <td>{{ f.subject.name|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="empty-state"><i class="fas fa-chalkboard-teacher"></i><p>No faculty added yet</p></div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#7B80A0';
+
+// Branch doughnut chart
+{% if branch_data %}
+const branchCtx = document.getElementById('branchChart');
+if (branchCtx) {
+  new Chart(branchCtx, {
+    type: 'doughnut',
+    data: {
+      labels: [{% for item in branch_data %}'{{ item.branch.name }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+      datasets: [{
+        data: [{% for item in branch_data %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}],
+        backgroundColor: ['#1C1F4A','#F4A826','#27AE60','#9B59B6','#E74C3C','#3498DB','#16A085','#E67E22'],
+        borderWidth: 3,
+        borderColor: '#fff',
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} students` } }
+      },
+      animation: { animateRotate: true, duration: 1000, easing: 'easeOutQuart' }
+    }
+  });
+}
+{% endif %}
+
+// Overview bar chart
+const overviewCtx = document.getElementById('overviewChart');
+if (overviewCtx) {
+  new Chart(overviewCtx, {
+    type: 'bar',
+    data: {
+      labels: ['Students', 'Faculty', 'Streams', 'Branches', 'Sections'],
+      datasets: [{
+        data: [{{ total_students }}, {{ total_faculty }}, {{ streams }}, {{ branches }}, {{ total_sections }}],
+        backgroundColor: ['#1C1F4A','#9B59B6','#F4A826','#27AE60','#0891B2'],
+        borderRadius: 8,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#E8EAF6' }, ticks: { stepSize: 1 } },
+        x: { grid: { display: false } }
+      },
+      animation: { duration: 900, easing: 'easeOutQuart' }
+    }
+  });
+}
+</script>
+{% endblock %}

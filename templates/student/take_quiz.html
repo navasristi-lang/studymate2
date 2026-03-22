@@ -1,0 +1,119 @@
+{% extends "student/base_student.html" %}
+{% block title %}{{ quiz.title }} – STUDYMATE{% endblock %}
+{% block nav_quizzes %}active{% endblock %}
+{% block page_title %}{{ quiz.title }}{% endblock %}
+{% block page_subtitle %}{{ questions.count }} questions · {{ quiz.total_marks }} marks total{% endblock %}
+
+{% block content %}
+<div style="max-width:720px;margin:0 auto;">
+  <div style="background:linear-gradient(135deg,var(--primary),#2A3080);color:#fff;border-radius:14px;padding:20px 24px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+    <div>
+      <div style="font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;">{{ quiz.title }}</div>
+      <div style="font-size:.8rem;opacity:.7;margin-top:3px;">{{ quiz.subject.name }} · {{ quiz.get_quiz_type_display }}</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;" id="timer">⏱ --:--</div>
+      <div style="font-size:.72rem;opacity:.6;">Time (for reference)</div>
+    </div>
+  </div>
+
+  <form method="post" id="quizForm">
+    {% csrf_token %}
+    {% for q in questions %}
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;">
+          <div style="width:32px;height:32px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;color:#fff;font-size:.85rem;flex-shrink:0;">{{ forloop.counter }}</div>
+          <div>
+            <p style="font-weight:600;font-size:.95rem;line-height:1.5;">{{ q.question }}</p>
+            <span style="font-size:.7rem;color:var(--text-muted);">{{ q.marks }} mark{{ q.marks|pluralize }} · {{ q.get_question_type_display }}</span>
+          </div>
+        </div>
+
+        {% if q.question_type == 'mcq' %}
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          {% if q.option_a %}
+          <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s;" class="mcq-option">
+            <input type="radio" name="q_{{ q.id }}" value="A" style="display:none;">
+            <div style="width:26px;height:26px;border-radius:6px;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;" class="opt-circle">A</div>
+            <span style="font-size:.875rem;">{{ q.option_a }}</span>
+          </label>
+          {% endif %}
+          {% if q.option_b %}
+          <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s;" class="mcq-option">
+            <input type="radio" name="q_{{ q.id }}" value="B" style="display:none;">
+            <div style="width:26px;height:26px;border-radius:6px;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;" class="opt-circle">B</div>
+            <span style="font-size:.875rem;">{{ q.option_b }}</span>
+          </label>
+          {% endif %}
+          {% if q.option_c %}
+          <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s;" class="mcq-option">
+            <input type="radio" name="q_{{ q.id }}" value="C" style="display:none;">
+            <div style="width:26px;height:26px;border-radius:6px;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;" class="opt-circle">C</div>
+            <span style="font-size:.875rem;">{{ q.option_c }}</span>
+          </label>
+          {% endif %}
+          {% if q.option_d %}
+          <label style="display:flex;align-items:center;gap:10px;padding:12px 14px;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;transition:all .2s;" class="mcq-option">
+            <input type="radio" name="q_{{ q.id }}" value="D" style="display:none;">
+            <div style="width:26px;height:26px;border-radius:6px;background:var(--bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.75rem;flex-shrink:0;" class="opt-circle">D</div>
+            <span style="font-size:.875rem;">{{ q.option_d }}</span>
+          </label>
+          {% endif %}
+        </div>
+        {% else %}
+        <textarea name="q_{{ q.id }}" class="form-control" rows="3" placeholder="Type your answer here..."></textarea>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+
+    <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px;">
+      <a href="{% url 'student:quizzes' %}" class="btn btn-outline btn-lg">Cancel</a>
+      <button type="submit" class="btn btn-primary btn-lg"><i class="fas fa-paper-plane"></i> Submit Quiz</button>
+    </div>
+  </form>
+</div>
+
+{% block extra_scripts %}
+<script>
+// Timer
+let seconds = 0;
+setInterval(() => {
+  seconds++;
+  const m = String(Math.floor(seconds/60)).padStart(2,'0');
+  const s = String(seconds%60).padStart(2,'0');
+  document.getElementById('timer').textContent = `⏱ ${m}:${s}`;
+}, 1000);
+
+// MCQ Visual selection
+document.querySelectorAll('.mcq-option').forEach(label => {
+  const radio = label.querySelector('input[type="radio"]');
+  const circle = label.querySelector('.opt-circle');
+  radio.addEventListener('change', () => {
+    // Reset all in group
+    const name = radio.name;
+    document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+      const lbl = r.closest('.mcq-option');
+      lbl.style.borderColor = 'var(--border)';
+      lbl.style.background = '#fff';
+      lbl.querySelector('.opt-circle').style.background = 'var(--bg)';
+      lbl.querySelector('.opt-circle').style.borderColor = 'var(--border)';
+      lbl.querySelector('.opt-circle').style.color = 'var(--text)';
+    });
+    // Highlight selected
+    label.style.borderColor = 'var(--primary)';
+    label.style.background = '#EFF0FF';
+    circle.style.background = 'var(--primary)';
+    circle.style.borderColor = 'var(--primary)';
+    circle.style.color = '#fff';
+  });
+});
+
+// Confirm before submit
+document.getElementById('quizForm').addEventListener('submit', e => {
+  if (!confirm('Are you sure you want to submit? You cannot change your answers afterwards.')) e.preventDefault();
+});
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,177 @@
+{% extends "teacher/base_teacher.html" %}
+{% block title %}Rewards – STUDYMATE{% endblock %}
+{% block nav_rewards %}active{% endblock %}
+{% block page_title %}Rewards{% endblock %}
+{% block page_subtitle %}Recognise and reward outstanding students{% endblock %}
+
+{% block content %}
+
+{% include "teacher/partials/section_selector.html" %}
+
+<div class="grid-2" style="align-items:start;margin-bottom:24px;">
+  <!-- Give Reward -->
+  <div class="card">
+    <div class="card-header"><span class="card-title"><i class="fas fa-trophy" style="color:var(--accent);margin-right:8px;"></i>Give a Reward</span></div>
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        {% if selected_section %}<input type="hidden" name="section_filter" value="{{ selected_section.id }}">{% endif %}
+        <div class="form-group">
+          <label class="form-label">Student *</label>
+          <select name="student_id" class="form-control" required>
+            <option value="">— Select Student —</option>
+            {% for s in students %}<option value="{{ s.student_id }}">{{ s.name }} ({{ s.student_id }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Badge / Award *</label>
+          <select name="badge_type" class="form-control" required>
+            {% for val, label in badge_types %}
+            <option value="{{ val }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Stars to Award</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {% for n in "123" %}
+            <label style="cursor:pointer;display:flex;align-items:center;gap:4px;">
+              <input type="radio" name="stars" value="{{ n }}" {% if n == "1" %}checked{% endif %}>
+              <span>{{ n }} ⭐</span>
+            </label>
+            {% endfor %}
+            <label style="cursor:pointer;display:flex;align-items:center;gap:4px;"><input type="radio" name="stars" value="5"><span>5 ⭐</span></label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Personal Message</label>
+          <textarea name="message" class="form-control" rows="3" placeholder="Write a congratulatory message..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-accent"><i class="fas fa-award"></i> Award Badge</button>
+        <button type="button" onclick="suggestReward()" class="btn btn-outline" style="margin-left:8px;"><i class="fas fa-magic" style="color:#7C3AED;"></i> AI Suggest</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Students -->
+  <div>
+    <div class="card" style="margin-bottom:18px;">
+      <div class="card-header"><span class="card-title">🏆 Top Performers</span></div>
+      <div class="card-body" style="padding-top:12px;">
+        {% if top_students %}
+        {% for s in top_students %}
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);">
+          <div style="font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:800;color:var(--accent);width:24px;text-align:center;">{{ forloop.counter }}</div>
+          {% if s.profile_pic %}<img src="{{ s.profile_pic.url }}" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">
+          {% else %}<div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#FF6B6B);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;">{{ s.name|first }}</div>{% endif %}
+          <div style="flex:1;">
+            <div style="font-weight:600;font-size:.875rem;">{{ s.name }}</div>
+            <div style="font-size:.72rem;color:var(--text-muted);">{{ s.student_id }}</div>
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-weight:800;color:var(--accent);">⭐ {{ s.total_stars }}</div>
+        </div>
+        {% endfor %}
+        {% else %}<p style="color:var(--text-muted);font-size:.875rem;text-align:center;padding:20px;">No students yet.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Rewards -->
+<div class="card">
+  <div class="card-header"><span class="card-title"><i class="fas fa-history" style="margin-right:8px;"></i>Recently Awarded</span></div>
+  <div class="card-body">
+    {% if recent_rewards %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;">
+    {% for r in recent_rewards %}
+    <div style="background:linear-gradient(135deg,#FFFBF0,#FFF8E1);border:1px solid #FFE082;border-radius:12px;padding:16px;">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="font-size:1.8rem;">{{ r.get_badge_type_display|slice:":2" }}</div>
+        <div>
+          <div style="font-weight:700;font-size:.875rem;">{{ r.student.name }}</div>
+          <div style="font-size:.72rem;color:#856F20;">{{ r.get_badge_type_display|slice:"3:" }}</div>
+        </div>
+        <div style="margin-left:auto;font-size:.85rem;color:var(--accent);">{{ r.stars }}⭐</div>
+      </div>
+      {% if r.message %}<p style="font-size:.78rem;color:#856F20;font-style:italic;">"{{ r.message }}"</p>{% endif %}
+      <div style="font-size:.7rem;color:#B8A050;margin-top:6px;">{{ r.awarded_at|timesince }} ago</div>
+    </div>
+    {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state"><i class="fas fa-trophy"></i><p>No rewards given yet. Start recognising great students!</p></div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- AI Suggestion Toast -->
+<div id="aiSuggestionBox" style="display:none;position:fixed;bottom:24px;right:24px;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:16px;padding:20px;max-width:340px;box-shadow:0 8px 32px rgba(0,0,0,.15);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <span style="font-weight:700;font-size:.9rem;"><i class="fas fa-magic" style="color:#7C3AED;margin-right:6px;"></i>AI Reward Suggestion</span>
+    <button onclick="document.getElementById('aiSuggestionBox').style.display='none'" style="background:none;border:none;cursor:pointer;font-size:1rem;">✕</button>
+  </div>
+  <div id="aiSuggestionContent" style="font-size:.83rem;line-height:1.6;"></div>
+  <div style="margin-top:12px;display:flex;gap:8px;">
+    <button onclick="applyAISuggestion()" class="btn btn-primary btn-sm" style="flex:1;">Apply Suggestion</button>
+    <button onclick="document.getElementById('aiSuggestionBox').style.display='none'" class="btn btn-outline btn-sm">Ignore</button>
+  </div>
+</div>
+
+<script>
+let aiSuggestionData = null;
+
+async function suggestReward() {
+  const studentSelect = document.querySelector('select[name="student_id"]');
+  const studentId = studentSelect?.value;
+  if (!studentId) { alert('Please select a student first.'); return; }
+
+  const box = document.getElementById('aiSuggestionBox');
+  const content = document.getElementById('aiSuggestionContent');
+  box.style.display = 'block';
+  content.innerHTML = '<i class="fas fa-spinner fa-spin" style="color:#7C3AED;"></i> AI is analyzing this student\'s performance...';
+
+  try {
+    // ✅ FIX: Added method:'POST' — was sending GET before which returned an error
+    const resp = await fetch(`/teacher/ai/suggest-reward/${studentId}/`, {
+      method: 'POST',
+      headers: {
+        'X-CSRFToken': '{{ csrf_token }}',
+        'Content-Type': 'application/json'
+      }
+    });
+
+    aiSuggestionData = await resp.json();
+
+    // Check for error response
+    if (aiSuggestionData.error) {
+      content.innerHTML = `<span style="color:#EF4444;">Error: ${aiSuggestionData.error}</span>`;
+      return;
+    }
+
+    content.innerHTML = `
+      <div style="background:#F3E8FF;border-radius:8px;padding:10px;margin-bottom:10px;">
+        <div style="font-weight:600;margin-bottom:4px;">🏆 ${(aiSuggestionData.badge_type || 'badge').replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</div>
+        <div style="color:var(--text-muted);font-size:.78rem;">⭐ ${aiSuggestionData.stars || 1} stars recommended</div>
+      </div>
+      <div style="margin-bottom:8px;"><strong>Message:</strong> ${aiSuggestionData.message || '—'}</div>
+      <div style="font-size:.75rem;color:var(--text-muted);"><strong>Why:</strong> ${aiSuggestionData.reasoning || '—'}</div>`;
+
+  } catch(e) {
+    content.innerHTML = '<span style="color:#EF4444;">Error fetching AI suggestion. Please try again.</span>';
+  }
+}
+
+function applyAISuggestion() {
+  if (!aiSuggestionData) return;
+  const badgeSelect = document.querySelector('select[name="badge_type"]');
+  const messageField = document.querySelector('textarea[name="message"]');
+  const starsInputs = document.querySelectorAll('input[name="stars"]');
+
+  if (badgeSelect) badgeSelect.value = aiSuggestionData.badge_type || '';
+  if (messageField) messageField.value = aiSuggestionData.message || '';
+  const stars = String(aiSuggestionData.stars || 1);
+  starsInputs.forEach(r => { if (r.value === stars) r.checked = true; });
+  document.getElementById('aiSuggestionBox').style.display = 'none';
+}
+</script>
+{% endblock %}
